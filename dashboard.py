@@ -1,13 +1,15 @@
 
 import os
 import sys
+import re
 import html
+import json
 import subprocess
 import urllib.request
-import json
 import webbrowser
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import urlparse
 
 folder = Path(__file__).resolve().parent
 
@@ -15,10 +17,8 @@ print("正在获取比特币价格...")
 
 try:
     url = "https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT"
-
     request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Mozilla/5.0"}
+        url, headers={"User-Agent": "Mozilla/5.0"}
     )
 
     with urllib.request.urlopen(request, timeout=15) as response:
@@ -29,7 +29,7 @@ try:
 except Exception:
     price = "暂时无法获取"
 
-print("正在生成 AI 财经资讯，请耐心等待...")
+print("正在生成 AI 财经资讯...")
 
 result = subprocess.run(
     [sys.executable, str(folder / "main.py")],
@@ -42,8 +42,67 @@ result = subprocess.run(
 
 news = result.stdout
 
+sources = {
+    "BBC 全球财经": "bbc",
+    "Cointelegraph 加密货币": "crypto",
+    "CNBC 市场资讯": "cnbc"
+}
+
+cards = []
+
+for source, category in sources.items():
+
+    pattern = (
+        r"=+\s*" + re.escape(source) +
+        r"\s*=+\s*(.*?)(?=\n=+|\Z)"
+    )
+
+    match = re.search(pattern, news, re.S)
+
+    if not match:
+        continue
+
+    content = match.group(1).strip()
+
+    link_match = re.search(
+        r"原文链接：\s*(https?://\S+)", content
+    )
+
+    link = link_match.group(1) if link_match else ""
+
+    content = re.sub(
+        r"原文链接：.*", "", content
+    )
+
+    content = content.replace(
+        "正在进行 AI 新闻分析...", ""
+    )
+
+    content = content.replace("**", "").strip()
+
+    button = ""
+
+    if link and urlparse(link).scheme in ("http", "https"):
+        button = (
+            f'<a class="link" href="{html.escape(link, quote=True)}" '
+            'target="_blank" rel="noopener noreferrer">阅读原文 →</a>'
+        )
+
+    cards.append(f"""
+    <article class="card news" data-category="{category}">
+        <div class="source">{html.escape(source)}</div>
+        <pre>{html.escape(content)}</pre>
+        {button}
+    </article>
+    """)
+
+news_html = "\n".join(cards)
+
+if not cards:
+    news_html = "<p>暂时没有获取到新闻，请检查程序运行结果。</p>"
+
 if result.returncode != 0:
-    news += "\n程序运行失败：\n" + result.stderr
+    news_html += "<p>新闻程序运行异常。</p>"
 
 update_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -56,21 +115,22 @@ page = f"""
 <title>AI Market Assistant</title>
 
 <style>
+* {{ box-sizing: border-box; }}
+
 body {{
     background: #0f172a;
     color: #e2e8f0;
     font-family: Arial, sans-serif;
-    max-width: 1000px;
+    max-width: 1100px;
     margin: auto;
     padding: 24px;
 }}
 
-h1 {{
-    color: #38bdf8;
-}}
+h1 {{ color: #38bdf8; }}
 
 .card {{
     background: #1e293b;
+    border: 1px solid #334155;
     border-radius: 16px;
     padding: 24px;
     margin-bottom: 20px;
@@ -78,27 +138,60 @@ h1 {{
 
 .price {{
     color: #34d399;
-    font-size: 36px;
+    font-size: 38px;
     font-weight: bold;
+}}
+
+.source {{
+    color: #38bdf8;
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 16px;
+}}
+
+.filters {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+}}
+
+button, .link {{
+    display: inline-block;
+    background: #0369a1;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 15px;
+}}
+
+button:hover, .link:hover {{
+    background: #0284c7;
+}}
+
+button.active {{
+    background: #0f766e;
 }}
 
 pre {{
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-family: inherit;
+    font-size: 16px;
     line-height: 1.9;
 }}
 
-small {{
-    color: #94a3b8;
-}}
+small {{ color: #94a3b8; }}
 </style>
 </head>
 
 <body>
 
 <h1>AI Market Assistant</h1>
-<p>AI 全球金融资讯助手</p>
+<p>AI 全球金融资讯助手 · V1.1</p>
 
 <div class="card">
     <h2>比特币 BTC / USDT</h2>
@@ -106,16 +199,39 @@ small {{
     <p>更新时间：{update_time}</p>
 </div>
 
-<div class="card">
-    <h2>全球财经资讯简报</h2>
-    <pre>{html.escape(news)}</pre>
+<h2>全球财经资讯</h2>
+
+<div class="filters">
+    <button class="active" onclick="filterNews('all', this)">全部新闻</button>
+    <button onclick="filterNews('bbc', this)">BBC 全球财经</button>
+    <button onclick="filterNews('crypto', this)">加密货币</button>
+    <button onclick="filterNews('cnbc', this)">CNBC 市场资讯</button>
 </div>
+
+{news_html}
 
 <small>
     数据来源：OKX、BBC、Cointelegraph、CNBC
     <br>
     AI 分析由 DeepSeek 提供，仅供信息参考。
 </small>
+
+<script>
+function filterNews(category, button) {{
+    document.querySelectorAll('.news').forEach(card => {{
+        card.style.display =
+            category === 'all' ||
+            card.dataset.category === category
+            ? 'block' : 'none';
+    }});
+
+    document.querySelectorAll('.filters button').forEach(item => {{
+        item.classList.remove('active');
+    }});
+
+    button.classList.add('active');
+}}
+</script>
 
 </body>
 </html>
@@ -126,4 +242,4 @@ file.write_text(page, encoding="utf-8")
 
 webbrowser.open(file.as_uri())
 
-print("网页生成完成！")
+print("V1.1 网页生成完成！")
