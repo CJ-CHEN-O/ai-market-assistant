@@ -159,6 +159,12 @@ mark{background:#d2ef9e;color:#123932;border-radius:3px}
 .speaking{background:var(--tint);outline:2px solid var(--accent)}
 .word{user-select:text;-webkit-user-select:text}
 #lex button{margin:2px}
+.single .listenbar,.single .englishTip,.single article [lang=en],.single .paragraph{display:none}
+.single article .zh{padding:0;background:none;border:0}
+.single .zh h2{font:700 22px/1.45 system-ui}
+.single .lead .zh h2{font-size:28px}
+.single .zh p{font:16px/1.8 system-ui}
+@media(max-width:620px){.single .lead .zh h2{font-size:23px}}
 </style>
 <header><div class="wrap"><div><small>AI MARKET ASSISTANT</small><h1>全球财经双语阅读</h1></div>
 <select id="language" aria-label="Language">
@@ -418,10 +424,10 @@ mark{background:#d2ef9e;color:#123932;border-radius:3px}
 <nav><select id="source" aria-label="新闻来源"><option value="">全部来源</option><option value="bbc">BBC</option><option value="crypto">Cointelegraph</option><option value="mw">MarketWatch</option></select>
 <input id="query" type="search" placeholder="搜索标题或正文" aria-label="搜索新闻">
 <select id="reading" aria-label="News language">
-<option value="en">English</option><option value="zh">English + 简体中文</option><option value="ja">English + 日本語</option><option value="ko">English + 한국어</option></select>
+<option value="single">仅简体中文</option><option value="dual">中英对照</option><option value="original">英文原文</option></select>
 <button id="saved" aria-pressed="false">我的收藏</button></nav>
 <div id="notice"></div>
-<p><b id="count"></b>　点击英文单词查看释义，加入单词本。</p>
+<p><b id="count"></b><span class="englishTip">　点击英文单词查看释义，加入单词本。</span></p>
 <div class="listenbar"><select id="accent" aria-label="Accent"><option value="en-US">美式英语</option><option value="en-GB">英式英语</option></select>
 <select id="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
 <small>选中英文即可朗读，点词可听原句</small></div>
@@ -1821,14 +1827,17 @@ function showDetail(c){
  const day=new Date((daily.at(-1)[0]+28800)*1000).toISOString().slice(0,10);
  el('dailyInfo').textContent=day+'　近一月日线收盘范围 '+Math.min(...vals)+' – '+Math.max(...vals)+(c.dataset.kind==='国债'?' %':'');
  sidebar();
+ renderRelated(c);
+ window.scrollTo(0,0);
+}
+function renderRelated(c){
  const news=el('related');news.replaceChildren();
  const terms=[c.dataset.code.split('=')[0],...c.dataset.name.split(' ')[0].split('/')].filter(t=>t.length>=2);
  for(const article of document.querySelectorAll('article')){
   if(!terms.some(t=>article.textContent.toLowerCase().includes(t.toLowerCase())))continue;
-  const a=article.querySelector('a').cloneNode(true);a.textContent=article.querySelector('h2').textContent+' ↗';news.append(a);
+  const a=article.querySelector('a').cloneNode(true);a.textContent=(article.querySelector('.zh h2')||article.querySelector('h2')).textContent+' ↗';news.append(a);
  }
  if(!news.childElementCount)news.textContent='本期简报暂无直接匹配的新闻。';
- window.scrollTo(0,0);
 }
 function route(){
  const c=cards.find(c=>hrefFor(c)===location.hash&&c.renderDetail);
@@ -1909,7 +1918,7 @@ function preference(key,fallback){
  try{return localStorage.getItem(key)||fallback}catch{return fallback}
 }
 ui.value=preference('market.ui',preferred);
-reading.value=preference('market.reading',ui.value);
+reading.value=preference('market.mode.v2.'+ui.value,'single');
 const labels=new Map(labelData.trim().split('\n').map(row=>row.split('|')).map(([key,...values])=>[key,values]));
 const pattern=new RegExp([...labels.keys()].sort((a,b)=>b.length-a.length).join('|'),'g');
 function localize(text){
@@ -1945,16 +1954,39 @@ const editions=[...document.querySelectorAll('article')].map(card=>{
  const title=card.querySelector('h2').textContent;
  const summaries=storyData[title]||{};
  const chinese=card.querySelector('.zh').textContent.trim();
- return {card,zh:chinese.startsWith('暂无译文')?summaries.zh:chinese,ja:summaries.ja,ko:summaries.ko};
+ return {card,source:card.querySelector('small').textContent,zh:chinese.startsWith('暂无译文')?summaries.zh:chinese,ja:summaries.ja,ko:summaries.ko};
 });
 function renderReading(){
+ const lang=ui.value;
+ const modes={zh:['仅简体中文','中英对照','英文原文'],ja:['日本語のみ','日英対訳','英語原文'],ko:['한국어만','한영 대조','영어 원문'],en:['English','English + 中文','English only']};
+ if(lang==='en'&&reading.value==='original')reading.value='single';
+ Array.from(reading.options).forEach((o,i)=>{o.textContent=modes[lang][i];o.hidden=lang==='en'&&i===2});
+ const cn=lang==='zh';
+ const sources=text=>cn?text.replace('BBC','英国广播公司').replace('MarketWatch','市场观察').replace('Cointelegraph','币电报'):text;
+ for(const opt of el('source').options){
+  if(opt.value)opt.textContent=sources(({bbc:'BBC',mw:'MarketWatch',crypto:'Cointelegraph'})[opt.value]);
+ }
+ document.querySelector('header small').textContent=cn?'智能财经助手':'AI MARKET ASSISTANT';
+ document.querySelector('.wrap > footer span').textContent=cn?'智能财经助手':'AI Market Assistant';
+ const single=reading.value==='single'&&lang!=='en';
+ document.body.classList.toggle('single',single);
  for(const entry of editions){
+  entry.card.querySelector('small').textContent=sources(entry.source);
   const target=entry.card.querySelector('.zh');
-  target.lang=reading.value;
-  target.hidden=reading.value==='en';
-  target.textContent=entry[reading.value]||({ja:'翻訳未掲載 · 英語原文を表示',ko:'번역 미제공 · 영어 원문 표시',zh:'暂无译文，显示英文原文'})[reading.value]||'';
+  target.lang=lang==='en'?'zh':lang;
+  target.hidden=!single&&reading.value!=='dual';
+  let copy=entry[target.lang]||({ja:'翻訳未掲載',ko:'번역 미제공',zh:'暂无中文译文，可切换到英文原文'})[target.lang];
+  if(target.lang==='zh')copy=copy.replaceAll('Sberbank','俄罗斯联邦储蓄银行').replaceAll('Meta','脸书母公司').replaceAll('Blu','布鲁').replaceAll('Web3','第三代互联网').replaceAll('AI ','人工智能 ').replaceAll('俄罗斯最大银行 俄罗斯联邦储蓄银行','俄罗斯最大银行——俄罗斯联邦储蓄银行').replace(/([一-鿿]) +(?=[一-鿿])/g,'$1');
+  target.replaceChildren();
+  if(single){
+   const [title,...lines]=copy.split('\n');
+   const heading=document.createElement('h2'),body=document.createElement('p');
+   heading.textContent=title;body.textContent=lines.join('\n');
+   target.append(heading,body);
+  }else if(!target.hidden)target.textContent=copy;
  }
  filter();
+ if(document.body.classList.contains('detail'))renderRelated(activeCard);
 }
 function renderUI(){
  document.documentElement.lang=ui.value;
@@ -1962,8 +1994,8 @@ function renderUI(){
  document.title=localize(document.body.classList.contains('detail')?activeCard.dataset.name+' · 行情详情':homeTitle);
  requestAnimationFrame(draw);
 }
-ui.onchange=()=>{persist('market.ui',ui.value);reading.value=preference('market.reading',ui.value);renderReading();renderUI()};
-reading.onchange=()=>{persist('market.reading',reading.value);renderReading()};
+ui.onchange=()=>{persist('market.ui',ui.value);stopAudio();reading.value='single';persist('market.mode.v2.'+ui.value,'single');renderReading();renderUI()};
+reading.onchange=()=>{stopAudio();persist('market.mode.v2.'+ui.value,reading.value);renderReading()};
 renderReading();renderUI();
 observer.observe(document.body,{childList:true,subtree:true});
 window.addEventListener('hashchange',renderUI);
