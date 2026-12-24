@@ -20,16 +20,13 @@ try:
     request = urllib.request.Request(
         url, headers={"User-Agent": "Mozilla/5.0"}
     )
-
     with urllib.request.urlopen(request, timeout=15) as response:
         data = json.loads(response.read())
-
     price = f'{float(data["data"][0]["last"]):,.2f} USDT'
-
 except Exception:
     price = "暂时无法获取"
 
-print("正在生成 AI 财经资讯...")
+print("正在获取和分析财经新闻...")
 
 result = subprocess.run(
     [sys.executable, str(folder / "main.py")],
@@ -51,7 +48,6 @@ sources = {
 cards = []
 
 for source, category in sources.items():
-
     pattern = (
         r"=+\s*" + re.escape(source) +
         r"\s*=+\s*(.*?)(?=\n=+|\Z)"
@@ -64,45 +60,58 @@ for source, category in sources.items():
 
     content = match.group(1).strip()
 
-    link_match = re.search(
-        r"原文链接：\s*(https?://\S+)", content
+    articles = re.split(
+        r"\n-{10,}\s*", content
     )
 
-    link = link_match.group(1) if link_match else ""
-
-    content = re.sub(
-        r"原文链接：.*", "", content
-    )
-
-    content = content.replace(
-        "正在进行 AI 新闻分析...", ""
-    )
-
-    content = content.replace("**", "").strip()
-
-    button = ""
-
-    if link and urlparse(link).scheme in ("http", "https"):
-        button = (
-            f'<a class="link" href="{html.escape(link, quote=True)}" '
-            'target="_blank" rel="noopener noreferrer">阅读原文 →</a>'
+    for article in articles:
+        link_match = re.search(
+            r"原文链接：\s*(https?://\S+)",
+            article
         )
 
-    cards.append(f"""
-    <article class="card news" data-category="{category}">
-        <div class="source">{html.escape(source)}</div>
-        <pre>{html.escape(content)}</pre>
-        {button}
-    </article>
-    """)
+        if not link_match:
+            continue
+
+        link = link_match.group(1)
+
+        article = re.sub(
+            r"原文链接：.*", "", article
+        )
+
+        article = article.replace(
+            "已读取历史分析，无需重复调用 AI。", ""
+        )
+
+        article = article.replace(
+            "发现新新闻，正在调用 AI...", ""
+        )
+
+        article = article.replace("**", "").strip()
+
+        if urlparse(link).scheme not in ("http", "https"):
+            continue
+
+        cards.append(f"""
+        <article class="card news" data-category="{category}">
+            <div class="source">{html.escape(source)}</div>
+            <pre>{html.escape(article)}</pre>
+            <a class="link"
+               href="{html.escape(link, quote=True)}"
+               target="_blank"
+               rel="noopener noreferrer">
+               阅读原文 →
+            </a>
+        </article>
+        """)
 
 news_html = "\n".join(cards)
 
 if not cards:
-    news_html = "<p>暂时没有获取到新闻，请检查程序运行结果。</p>"
+    news_html = "<p>暂时没有获取到新闻，请检查主程序。</p>"
 
-if result.returncode != 0:
-    news_html += "<p>新闻程序运行异常。</p>"
+if result.returncode != 0 or "处理失败：" in news:
+    news_html += "<p>部分新闻处理失败，请检查主程序运行情况。</p>"
 
 update_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -115,7 +124,9 @@ page = f"""
 <title>AI Market Assistant</title>
 
 <style>
-* {{ box-sizing: border-box; }}
+* {{
+    box-sizing: border-box;
+}}
 
 body {{
     background: #0f172a;
@@ -126,7 +137,9 @@ body {{
     padding: 24px;
 }}
 
-h1 {{ color: #38bdf8; }}
+h1 {{
+    color: #38bdf8;
+}}
 
 .card {{
     background: #1e293b;
@@ -184,14 +197,16 @@ pre {{
     line-height: 1.9;
 }}
 
-small {{ color: #94a3b8; }}
+small {{
+    color: #94a3b8;
+}}
 </style>
 </head>
 
 <body>
 
 <h1>AI Market Assistant</h1>
-<p>AI 全球金融资讯助手 · V1.1</p>
+<p>AI 全球金融资讯助手 · V1.3</p>
 
 <div class="card">
     <h2>比特币 BTC / USDT</h2>
@@ -201,11 +216,24 @@ small {{ color: #94a3b8; }}
 
 <h2>全球财经资讯</h2>
 
+<p id="count">共 {len(cards)} 条新闻</p>
+
 <div class="filters">
-    <button class="active" onclick="filterNews('all', this)">全部新闻</button>
-    <button onclick="filterNews('bbc', this)">BBC 全球财经</button>
-    <button onclick="filterNews('crypto', this)">加密货币</button>
-    <button onclick="filterNews('cnbc', this)">CNBC 市场资讯</button>
+    <button class="active" onclick="filterNews('all', this)">
+        全部新闻
+    </button>
+
+    <button onclick="filterNews('bbc', this)">
+        BBC 全球财经
+    </button>
+
+    <button onclick="filterNews('crypto', this)">
+        加密货币
+    </button>
+
+    <button onclick="filterNews('cnbc', this)">
+        CNBC 市场资讯
+    </button>
 </div>
 
 {news_html}
@@ -218,11 +246,18 @@ small {{ color: #94a3b8; }}
 
 <script>
 function filterNews(category, button) {{
+    let count = 0;
+
     document.querySelectorAll('.news').forEach(card => {{
-        card.style.display =
+        let visible =
             category === 'all' ||
-            card.dataset.category === category
-            ? 'block' : 'none';
+            card.dataset.category === category;
+
+        card.style.display = visible ? 'block' : 'none';
+
+        if (visible) {{
+            count++;
+        }}
     }});
 
     document.querySelectorAll('.filters button').forEach(item => {{
@@ -230,6 +265,9 @@ function filterNews(category, button) {{
     }});
 
     button.classList.add('active');
+
+    document.getElementById('count').textContent =
+        '共 ' + count + ' 条新闻';
 }}
 </script>
 
@@ -242,4 +280,5 @@ file.write_text(page, encoding="utf-8")
 
 webbrowser.open(file.as_uri())
 
-print("V1.1 网页生成完成！")
+print("V1.3 网页生成完成！")
+print("成功展示新闻：", len(cards), "条")
