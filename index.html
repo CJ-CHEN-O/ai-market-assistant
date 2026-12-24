@@ -136,6 +136,18 @@ html[lang=ko] .lead small:before{content:'최신'}
 #reading{max-width:100%}
 #metrics div,aside a{min-width:0;overflow-wrap:anywhere}
 #ticket,#periods,nav{flex-wrap:wrap}
+
+#panel{max-height:90dvh;overflow:auto;padding:18px}
+#panel footer{padding:6px 0}
+#panel #heading{margin:0 0 10px;font-size:28px}
+#lex{clear:both}
+#pron{font:19px Georgia,serif;margin-right:12px}
+#sentence{margin:12px 0;padding:12px;background:var(--tint);font:17px/1.5 Georgia;border-radius:8px}
+mark{background:#d2ef9e;color:#123932;border-radius:3px}
+#gloss{display:block;font-size:19px}
+#hint:empty{display:none}
+#lex a{font-size:13px}
+#panel::backdrop{background:#082a2826}
 </style>
 <header><div class="wrap"><div><small>AI MARKET ASSISTANT</small><h1>全球财经双语阅读</h1></div>
 <select id="language" aria-label="Language">
@@ -520,7 +532,13 @@ Meta 表示将上诉，称该决定基于对其产品和隐私保护措施的错
 <footer>仅供学习和信息参考，不构成投资建议。<span>AI Market Assistant</span></footer>
 </div>
 <dialog id="panel"><button style="float:right" onclick="this.parentNode.close()">关闭</button>
-<h2 id="heading"></h2><p id="hint"></p><div id="list"></div>
+<h2 id="heading"></h2><p id="hint"></p><div id="lex" hidden>
+<span id="pron"></span><button id="listen">▶ 美式发音</button>
+<small id="soundStatus" role="status"></small>
+<div id="sentence" lang="en"></div>
+<small id="sense"></small><b id="gloss" lang="zh"></b>
+<a id="external" target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
+</div><div id="list"></div>
 <input id="meaning" placeholder="填写中文释义" aria-label="中文释义">
 <footer><button class="primary" id="action"></button><button id="remove">移除</button></footer></dialog>
 <script>
@@ -537,6 +555,8 @@ function refresh(save=false){
 }
 refresh();
 function panel(title,hint,label,fn){
+ stopAudio();el('soundStatus').textContent='';
+ el('lex').hidden=true;el('panel').removeAttribute('style');
  el('heading').textContent=title;
  el('hint').textContent=hint;
  el('list').replaceChildren();
@@ -546,16 +566,921 @@ function panel(title,hint,label,fn){
  el('action').onclick=fn;
  if(!el('panel').open)el('panel').showModal();
 }
-function lookup(word){
- const meaning=words.get(word)||(ui.value==="zh"?dict.get(word):"")||'';
- panel(word,meaning?'可编辑释义':'本地词库未收录，可手动添加释义。','保存到单词本',()=>{
-   const value=el('meaning').value.trim();
-   if(!value){el('meaning').focus();return}
-   words.set(word,value);refresh(true);book();
+const vocab={
+ "ipa": {
+  "crisis": "kɹaɪsəs",
+  "increase": "ɪnkɹis",
+  "considers": "kənsɪdɚz",
+  "state-licensed": "steɪt ˈlaɪsənst",
+  "us-china": "juː ɛs ˈtʃaɪnə",
+  "after": "æftɚ",
+  "large": "lɑɹdʒ",
+  "take": "teɪk",
+  "charitable": "tʃæɹətəbəl",
+  "many": "mɛni",
+  "dec": "dɪˈsɛmbɚ",
+  "plans": "plænz",
+  "this": "ðɪs",
+  "it’s": "ɪts",
+  "by": "baɪ",
+  "december": "dɪsɛmbɚ",
+  "agents": "eɪdʒənts",
+  "information": "ɪnfɚmeɪʃən",
+  "crypto": "ˈkɹɪptoʊ",
+  "davidoff": "deɪvɪdɔf",
+  "regulatory": "ɹɛɡjələtɔɹi",
+  "brands": "bɹændz",
+  "win": "wɪn",
+  "writing": "ɹaɪtɪŋ",
+  "deeper": "dipɚ",
+  "decision": "dɪsɪzhən",
+  "pet": "pɛt",
+  "higher": "hhaɪɚ",
+  "smart": "smɑɹt",
+  "dread": "dɹɛd",
+  "extended": "ɪkstɛndəd",
+  "groan": "ɡɹoʊn",
+  "santa": "sæntə",
+  "survey": "sɚveɪ",
+  "protections": "pɹətɛkʃənz",
+  "sale": "seɪl",
+  "events": "ɪvɛnts",
+  "airship": "ɛɹʃɪp",
+  "surveyed": "sɚveɪd",
+  "more": "mɔɹ",
+  "grandchild": "ɡɹændtʃaɪld",
+  "become": "bɪkʌm",
+  "russia’s": "ɹʌʃəz",
+  "stablecoin": "ˈsteɪbəlkɔɪn",
+  "exchanges": "ɪkstʃeɪndʒəz",
+  "no": "noʊ",
+  "operating": "ɑpɚeɪtɪŋ",
+  "brokers": "bɹoʊkɚz",
+  "product": "pɹɑdəkt",
+  "asked": "æskt",
+  "edged": "ɛdʒd",
+  "around": "ɚaʊnd",
+  "you": "ju",
+  "latest": "leɪtəst",
+  "news": "nuz",
+  "challenge": "tʃæləndʒ",
+  "role": "ɹoʊl",
+  "which": "wɪtʃ",
+  "trading": "ˈtɹeɪdɪŋ",
+  "popular": "pɑpjəlɚ",
+  "risk": "ɹɪsk",
+  "given": "ɡɪvən",
+  "would": "wʊd",
+  "kick": "kɪk",
+  "goes": "ɡoʊz",
+  "tighter": "taɪtɚ",
+  "trends": "tɹɛndz",
+  "spiked": "spaɪkt",
+  "incorrect": "ɪnkɚɛkt",
+  "bitcoin": "ˈbɪtkɔɪn",
+  "can": "kæn",
+  "influence": "ɪnfluəns",
+  "has": "hhæz",
+  "giant": "dʒaɪənt",
+  "asian": "eɪzhən",
+  "necessary": "nɛsəsɛɹi",
+  "is": "ɪz",
+  "her": "hhɝ",
+  "blockchain": "blɑktʃeɪn",
+  "him": "hhɪm",
+  "finalizes": "faɪnəlaɪzɪz",
+  "code": "koʊd",
+  "most": "moʊst",
+  "ladder": "lædɚ",
+  "imperial": "ɪmpɪɹiəl",
+  "silent": "saɪlənt",
+  "six": "sɪks",
+  "group": "ɡɹup",
+  "to": "tu",
+  "rmds": "ɑɹ ɛm diːz",
+  "defi": "diːfaɪ",
+  "publish": "pʌblɪʃ",
+  "that": "ðæt",
+  "identity": "aɪdɛntɪti",
+  "state": "steɪt",
+  "age": "eɪdʒ",
+  "common": "kɑmən",
+  "largest": "lɑɹdʒəst",
+  "make": "meɪk",
+  "too": "tu",
+  "easing": "izɪŋ",
+  "vets": "vɛts",
+  "all": "ɔl",
+  "a": "ə",
+  "worth": "wɝθ",
+  "glasses": "ɡlæsəz",
+  "production": "pɹədʌkʃən",
+  "job": "dʒɑb",
+  "regulation": "ɹɛɡjəleɪʃən",
+  "uk": "juː keɪ",
+  "issuers": "ɪʃuɚz",
+  "extend": "ɪkstɛnd",
+  "he": "hhi",
+  "clearer": "klɪɹɚ",
+  "day": "deɪ",
+  "tax": "tæks",
+  "daughter": "dɔtɚ",
+  "late": "leɪt",
+  "net": "nɛt",
+  "assessment": "əsɛsmənt",
+  "americans": "əmɛɹəkənz",
+  "into": "ɪntu",
+  "bn": "ˈbɪljən",
+  "vet": "vɛt",
+  "out": "aʊt",
+  "since": "sɪns",
+  "unable": "əneɪbəl",
+  "korean": "kɔɹiən",
+  "applications": "æpləkeɪʃənz",
+  "happened": "hhæpənd",
+  "today": "tədeɪ",
+  "reforms": "ɹəfɔɹmz",
+  "comes": "kʌmz",
+  "beijing": "beɪzhɪŋ",
+  "must": "mʌst",
+  "side-eye": "saɪd aɪ",
+  "should": "ʃʊd",
+  "friends": "fɹɛndz",
+  "does": "dʌz",
+  "equities": "ɛkwətiz",
+  "grandma": "ɡɹændmɑ",
+  "millions": "mɪljənz",
+  "said": "sɛd",
+  "stocks": "stɑks",
+  "chip": "tʃɪp",
+  "company": "kʌmpəni",
+  "donations": "doʊneɪʃənz",
+  "fears": "fɪɹz",
+  "eligible": "ɛlədʒəbəl",
+  "wallet": "wɔlət",
+  "yet": "jɛt",
+  "ftse": "ˈfʊtsi",
+  "question": "kwɛstʃən",
+  "here’s": "hhɪɹz",
+  "restrictions": "ɹistɹɪkʃənz",
+  "care": "kɛɹ",
+  "round": "ɹaʊnd",
+  "difficult": "dɪfəkəlt",
+  "market": "ˈmɑɹkɪt",
+  "tariff": "tɛɹəf",
+  "caregiving": "kɛɹɡɪvɪŋ",
+  "bank": "bæŋk",
+  "be": "bi",
+  "trump": "tɹʌmp",
+  "planned": "plænd",
+  "puts": "pʊts",
+  "secure": "sɪkjʊɹ",
+  "future": "fjutʃɚ",
+  "others": "ʌðɚz",
+  "now": "naʊ",
+  "frameworks": "fɹeɪmwɝks",
+  "how": "hhaʊ",
+  "done": "dʌn",
+  "the": "ðə",
+  "big": "bɪɡ",
+  "stablecoins": "ˈsteɪbəlkɔɪnz",
+  "treasury": "tɹɛzhɚi",
+  "cheer": "tʃɪɹ",
+  "impacting": "ɪmpæktɪŋ",
+  "lists": "lɪsts",
+  "people": "pipəl",
+  "daily": "deɪli",
+  "trade": "tɹeɪd",
+  "investments": "ɪnvɛstmənts",
+  "was": "wɑz",
+  "past": "pæst",
+  "its": "ɪts",
+  "do": "du",
+  "secret": "sikɹət",
+  "early": "ɝli",
+  "in": "ɪn",
+  "another": "ənʌðɚ",
+  "christmas": "kɹɪsməs",
+  "it": "ɪt",
+  "as": "æz",
+  "owns": "oʊnz",
+  "price": "pɹaɪs",
+  "regulators": "ɹɛɡjəleɪtɚz",
+  "woman’s": "wʊmənz",
+  "engineers": "ɛndʒənɪɹz",
+  "not": "nɑt",
+  "ai": "eɪ aɪ",
+  "up": "ʌp",
+  "having": "hhævɪŋ",
+  "missing": "mɪsɪŋ",
+  "truce": "tɹus",
+  "equity": "ˈɛkwəti",
+  "review": "ɹivju",
+  "app": "æp",
+  "found": "faʊnd",
+  "deadline": "dɛdlaɪn",
+  "over": "oʊvɚ",
+  "what": "wʌt",
+  "i’m": "aɪm",
+  "are": "ɑɹ",
+  "us": "juː ɛs",
+  "but": "bʌt",
+  "administration": "ədˌmɪnɪˈstɹeɪʃən",
+  "i": "aɪ",
+  "says": "sɛz",
+  "treatment": "tɹitmənt",
+  "web": "wɛb",
+  "funding": "fʌndɪŋ",
+  "one": "wʌn",
+  "get": "ɡɛt",
+  "also": "ɔlsoʊ",
+  "banned": "bænd",
+  "owners": "oʊnɚz",
+  "appeal": "əpil",
+  "privacy": "pɹaɪvəsi",
+  "criticised": "ˈkɹɪtɪsaɪzd",
+  "while": "waɪl",
+  "retirement": "ɹitaɪɚmənt",
+  "retire": "ɹɪtaɪɹ",
+  "ether": "iθɚ",
+  "year": "jɪɹ",
+  "net-worth": "nɛt wɝθ",
+  "here": "hhiɹ",
+  "costs": "kɑsts",
+  "china": "tʃaɪnə",
+  "been": "bɪn",
+  "move": "muv",
+  "buy": "baɪ",
+  "banks": "bæŋks",
+  "for": "fɔɹ",
+  "on": "ɑn",
+  "than": "ðæn",
+  "rolls": "ɹoʊlz",
+  "sberbank": "ˈzbɛɹbæŋk",
+  "know": "noʊ",
+  "federal": "fɛdɚəl",
+  "time": "taɪm",
+  "like": "laɪk",
+  "vapes": "veɪps",
+  "need": "nid",
+  "treatments": "tɹitmənts",
+  "hikes": "hhaɪks",
+  "grunt": "ɡɹʌnt",
+  "agree": "əɡɹi",
+  "design": "dɪzaɪn",
+  "young": "jʌŋ",
+  "oversight": "oʊvɚsaɪt",
+  "korea": "kɔɹiə",
+  "continue": "kəntɪnju",
+  "meta": "mitə",
+  "based": "beɪst",
+  "products": "pɹɑdəkts",
+  "still": "stɪl",
+  "you’re": "jʊɹ",
+  "eye": "aɪ",
+  "right": "ɹaɪt",
+  "leave": "liv",
+  "software": "sɔftwɛɹ",
+  "takeover": "ˈteɪkˌoʊvɚ",
+  "an": "æn",
+  "they": "ðeɪ",
+  "tobacco": "təbækoʊ",
+  "breakdowns": "bɹeɪkdaʊnz",
+  "cigarettes": "sɪɡɚɛts",
+  "saying": "seɪɪŋ",
+  "respondents": "ɹɪspɑndənts",
+  "top": "tɑp",
+  "of": "ʌv",
+  "your": "jɔɹ",
+  "netherlands": "nɛðɚləndz",
+  "months": "mʌnθs",
+  "anymore": "ɛnimɔɹ",
+  "unpopular": "ʌnpɑpjəlɚ",
+  "banking": "bæŋkɪŋ",
+  "rules": "ɹulz",
+  "their": "ðɛɹ",
+  "set": "sɛt",
+  "stock": "stɑk",
+  "and": "ənd",
+  "those": "ðoʊz",
+  "give": "ɡɪv",
+  "wealthy": "wɛlθi",
+  "our": "aʊɚ",
+  "babysitting": "beɪbisɪtɪŋ",
+  "deals": "dilz",
+  "copy": "kɑpi",
+  "delving": "dɛlvɪŋ",
+  "launched": "lɔntʃt",
+  "co-worker": "koʊwɝkɚ",
+  "receiving": "ɹəsivɪŋ",
+  "economy": "ɪkɑnəmi",
+  "some": "sʌm",
+  "find": "faɪnd",
+  "blu": "bluː"
+ },
+ "rows": {
+  "Tobacco giant Imperial Brands set to leave UK stock market in £30bn takeover": [
+   "烟草",
+   "行业巨头",
+   "帝国",
+   "品牌",
+   "预计将",
+   "与set连用表示即将",
+   "退出",
+   "英国",
+   "股票",
+   "市场",
+   "在…交易中",
+   "十亿",
+   "收购"
+  ],
+  "Imperial Brands, which owns Davidoff cigarettes and Blu Vapes, would be the latest big UK company to leave the FTSE 100.": [
+   "帝国",
+   "品牌",
+   "指代这家公司",
+   "拥有",
+   "大卫杜夫",
+   "香烟",
+   "和",
+   "Blu品牌",
+   "电子烟",
+   "预计会",
+   "成为",
+   "特指",
+   "最新的",
+   "大型",
+   "英国",
+   "公司",
+   "引出后面的动作",
+   "退出",
+   "特指",
+   "富时指数"
+  ],
+  "This retirement tax move spiked 25% over the past year — but millions still risk missing the Dec. 31 deadline": [
+   "这项",
+   "退休",
+   "税务",
+   "措施",
+   "大幅增长",
+   "在…期间",
+   "特指",
+   "过去的",
+   "一年",
+   "但是",
+   "数百万人",
+   "仍然",
+   "有…风险",
+   "错过",
+   "特指",
+   "十二月",
+   "截止日期"
+  ],
+  "You’re not too late yet, but it’s time to get those RMDs done and make charitable donations": [
+   "你还",
+   "没有",
+   "太",
+   "迟",
+   "到目前为止",
+   "但是",
+   "现在是",
+   "时机",
+   "应当",
+   "把",
+   "那些",
+   "最低强制提款",
+   "办妥",
+   "并",
+   "进行",
+   "慈善",
+   "捐赠"
+  ],
+  "Software engineers are having an identity crisis: ‘No one here is writing code anymore’": [
+   "软件",
+   "工程师",
+   "正在",
+   "经历",
+   "一场",
+   "身份认同",
+   "危机",
+   "没有",
+   "人",
+   "这里",
+   "正在",
+   "编写",
+   "程序代码",
+   "再也（用于否定句）"
+  ],
+  "Some software engineers dread babysitting AI agents all day. Others like the challenge of delving deeper into product design.": [
+   "一些",
+   "软件",
+   "工程师",
+   "害怕",
+   "寸步不离地看管",
+   "人工智能",
+   "智能体",
+   "一整",
+   "天",
+   "另一些人",
+   "喜欢",
+   "特指",
+   "挑战",
+   "即",
+   "深入探索",
+   "更深地",
+   "进入",
+   "产品",
+   "设计"
+  ],
+  "I’m the Secret Santa for an unpopular co-worker. Do I buy him a $25 copy of ‘How to Win Friends and Influence People’?": [
+   "我是",
+   "这个",
+   "匿名送礼的",
+   "圣诞老人",
+   "给",
+   "一位",
+   "不受欢迎的",
+   "同事",
+   "用于提问",
+   "我",
+   "买",
+   "给他",
+   "一",
+   "本（书）",
+   "的",
+   "怎样",
+   "引出动词",
+   "赢得",
+   "朋友",
+   "和",
+   "影响",
+   "他人"
+  ],
+  "“All he does is grunt and groan, and give people side-eye and the silent treatment.”": [
+   "全部",
+   "他",
+   "做的",
+   "就是",
+   "哼哼",
+   "和",
+   "抱怨",
+   "还",
+   "给",
+   "别人",
+   "斜眼",
+   "和",
+   "特指",
+   "冷淡的",
+   "对待"
+  ],
+  "Are you wealthy for your age? Here’s the net worth that puts you in the top 10% for your age group.": [
+   "是否",
+   "你",
+   "富裕",
+   "相对",
+   "你的",
+   "年龄",
+   "这是",
+   "特指",
+   "净",
+   "财产价值",
+   "能够",
+   "使",
+   "你",
+   "进入",
+   "特指",
+   "前列",
+   "在…中",
+   "你的",
+   "年龄",
+   "群体"
+  ],
+  "The economy is difficult for many young Americans right now, but they can still move up the net-worth ladder over time.": [
+   "当前",
+   "经济环境",
+   "是",
+   "艰难的",
+   "对",
+   "许多",
+   "年轻",
+   "美国人",
+   "就在",
+   "现在",
+   "但是",
+   "他们",
+   "能够",
+   "仍然",
+   "提升",
+   "向上",
+   "特指",
+   "净资产",
+   "阶梯",
+   "随着",
+   "时间"
+  ],
+  "‘Should I retire to become a babysitting grandma?’ was our most popular retirement question this year": [
+   "是否应该",
+   "我",
+   "退休",
+   "去",
+   "成为",
+   "一位",
+   "照看孩子的",
+   "奶奶",
+   "是",
+   "我们的",
+   "最",
+   "受欢迎的",
+   "退休",
+   "问题",
+   "这一",
+   "年"
+  ],
+  "One woman’s daughter asked her to leave her job to take on a caregiving role for a future grandchild.": [
+   "一位",
+   "女士的",
+   "女儿",
+   "请求",
+   "她",
+   "去",
+   "离开",
+   "她的",
+   "工作",
+   "以便",
+   "承担",
+   "与take连用表示承担",
+   "一项",
+   "照护",
+   "职责",
+   "为",
+   "一个",
+   "未来的",
+   "孙辈"
+  ],
+  "US and China agree to extend trade truce by six months": [
+   "美国",
+   "和",
+   "中国",
+   "同意",
+   "将",
+   "延长",
+   "贸易",
+   "休战",
+   "为期",
+   "六个",
+   "月"
+  ],
+  "The move comes as Trump considers tighter US chip restrictions, a move criticised by Beijing.": [
+   "这一",
+   "举措",
+   "发生",
+   "在…之际",
+   "特朗普",
+   "考虑",
+   "更严格的",
+   "美国",
+   "芯片",
+   "限制",
+   "一项",
+   "举措",
+   "受到批评",
+   "来自",
+   "中方"
+  ],
+  "Giant airship company goes into administration": [
+   "大型",
+   "飞艇",
+   "公司",
+   "开始",
+   "进入",
+   "破产管理程序"
+  ],
+  "The company says it has been unable to secure the necessary funding to take it into production.": [
+   "这家",
+   "公司",
+   "表示",
+   "它",
+   "表示完成",
+   "一直",
+   "未能",
+   "引出动词",
+   "获得",
+   "所需的",
+   "必要的",
+   "资金",
+   "以便",
+   "推动",
+   "它",
+   "进入",
+   "生产"
+  ],
+  "Here’s what happened in crypto today": [
+   "以下是",
+   "所…的事",
+   "发生",
+   "在",
+   "加密货币领域",
+   "今天"
+  ],
+  "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.": [
+   "需要",
+   "去",
+   "了解",
+   "什么事",
+   "发生",
+   "在",
+   "加密货币领域",
+   "今天",
+   "这里",
+   "是",
+   "特指",
+   "最新的",
+   "新闻",
+   "关于",
+   "每日",
+   "趋势",
+   "和",
+   "事件",
+   "影响",
+   "比特币",
+   "价格",
+   "区块链",
+   "去中心化金融",
+   "第三代互联网",
+   "和",
+   "加密货币",
+   "监管"
+  ],
+  "Sale of Meta smart glasses banned in Netherlands": [
+   "销售",
+   "的",
+   "Meta",
+   "智能",
+   "眼镜",
+   "被禁止",
+   "在",
+   "荷兰"
+  ],
+  "Meta said it would appeal, saying the decision was based on \"an incorrect assessment\" of its products and privacy protections.": [
+   "Meta",
+   "表示",
+   "它",
+   "将会",
+   "提起上诉",
+   "表示",
+   "该",
+   "决定",
+   "是",
+   "基于",
+   "依据",
+   "一项",
+   "错误的",
+   "评估",
+   "对",
+   "其",
+   "产品",
+   "和",
+   "隐私",
+   "保护措施"
+  ],
+  "Russia’s largest bank Sberbank rolls out crypto trading": [
+   "俄罗斯的",
+   "最大的",
+   "银行",
+   "俄罗斯联邦储蓄银行",
+   "推出",
+   "与rolls连用表示推出",
+   "加密货币",
+   "交易"
+  ],
+  "Sberbank has launched Bitcoin and Ether trading in its banking app, after receiving more than 40,000 crypto wallet applications since early December.": [
+   "俄罗斯联邦储蓄银行",
+   "已",
+   "推出",
+   "比特币",
+   "和",
+   "以太币",
+   "交易",
+   "在",
+   "其",
+   "银行",
+   "应用",
+   "在…之后",
+   "收到",
+   "超过",
+   "与more连用",
+   "加密货币",
+   "钱包",
+   "申请",
+   "自…以来",
+   "月初",
+   "十二月"
+  ],
+  "US Treasury finalizes rules for state oversight of stablecoins": [
+   "美国",
+   "财政部",
+   "最终确定",
+   "规则",
+   "关于",
+   "州级",
+   "监管",
+   "对",
+   "稳定币"
+  ],
+  "Eligible state-licensed stablecoin issuers can continue operating for up to 12 months while federal regulators review state regulatory frameworks.": [
+   "符合条件的",
+   "获州许可的",
+   "稳定币",
+   "发行机构",
+   "可以",
+   "继续",
+   "运营",
+   "持续",
+   "最多",
+   "达",
+   "月",
+   "在…期间",
+   "联邦",
+   "监管机构",
+   "审查",
+   "州级",
+   "监管",
+   "框架"
+  ],
+  "Bitcoin, Asian stocks find Christmas cheer in US-China trade truce": [
+   "比特币",
+   "亚洲的",
+   "股票",
+   "迎来",
+   "圣诞节",
+   "利好",
+   "因",
+   "美中",
+   "贸易",
+   "休战"
+  ],
+  "Bitcoin and Asian equities edged higher after the US and China extended their trade truce by six months, easing fears of another round of tariff hikes.": [
+   "比特币",
+   "和",
+   "亚洲的",
+   "股票",
+   "小幅变动",
+   "走高",
+   "在…之后",
+   "特指",
+   "美国",
+   "和",
+   "中国",
+   "延长",
+   "双方的",
+   "贸易",
+   "休战",
+   "为期",
+   "六个",
+   "月",
+   "缓解",
+   "担忧",
+   "对",
+   "新一",
+   "轮",
+   "的",
+   "关税",
+   "上调"
+  ],
+  "Over 70% of surveyed Korean banks, brokers eye stablecoin deals": [
+   "超过",
+   "的",
+   "受访的",
+   "韩国",
+   "银行",
+   "券商",
+   "有意开展",
+   "稳定币",
+   "交易"
+  ],
+  "A Bank of Korea survey also found that around 40% of respondents planned to increase their equity investments in crypto exchanges.": [
+   "一项",
+   "央行",
+   "的",
+   "韩国",
+   "调查",
+   "还",
+   "发现",
+   "引出调查结果",
+   "大约",
+   "的",
+   "受访者",
+   "计划",
+   "去",
+   "增加",
+   "其",
+   "股权",
+   "投资",
+   "对",
+   "加密货币",
+   "交易所"
+  ],
+  "Pet owners given more information on vet costs as reforms kick in": [
+   "宠物",
+   "主人",
+   "获得",
+   "更多",
+   "信息",
+   "关于",
+   "兽医",
+   "费用",
+   "随着",
+   "改革",
+   "开始",
+   "生效"
+  ],
+  "Large UK vets must now publish price lists for common treatments and clearer breakdowns of pet care plans": [
+   "大型",
+   "英国",
+   "兽医机构",
+   "必须",
+   "现在",
+   "公布",
+   "价格",
+   "清单",
+   "针对",
+   "常见的",
+   "治疗项目",
+   "和",
+   "更清晰的",
+   "费用明细",
+   "的",
+   "宠物",
+   "护理",
+   "计划"
+  ]
+ },
+ "license": "Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions\nare met:\n\n1. Redistributions of source code must retain the above copyright\n   notice, this list of conditions and the following disclaimer.\n   The contents of this file are deemed to be source code.\n\n2. Redistributions in binary form must reproduce the above copyright\n   notice, this list of conditions and the following disclaimer in\n   the documentation and/or other materials provided with the\n   distribution.\n\nThis work was supported in part by funding from the Defense Advanced\nResearch Projects Agency, the Office of Naval Research and the National\nScience Foundation of the United States of America, and by member\ncompanies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge\nthe contributions of many volunteers to the expansion and improvement of\nthis dictionary.\n\nTHIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND\nANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,\nTHE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR\nPURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY\nNOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+};
+let examples=new Map();
+try{examples=new Map(JSON.parse(localStorage.getItem('market.examples')||'[]'))}catch{}
+const player=new Audio();
+player.preload='none';
+function stopAudio(){
+ player.onerror=null;player.pause();player.removeAttribute('src');player.load();
+}
+el('panel').addEventListener('close',stopAudio);
+el('panel').addEventListener('click',e=>{
+ const r=e.currentTarget.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();
+});
+function lookup(word,anchor,context=examples.get(word)){
+ const source=context?.text||'';
+ const gloss=context?.gloss||'';
+ const meaning=words.get(word)||gloss||dict.get(word)||'';
+ panel(word,'',words.has(word)?'更新收藏':'☆ 保存到单词本',()=>{
+   const value=el('meaning').value.trim()||gloss||word;
+   words.set(word,value);
+   if(context)examples.set(word,context);
+   persist('market.examples',JSON.stringify([...examples]));
+   refresh(true);
+   el('action').textContent='★ 已收藏';
+   el('remove').hidden=false;
  });
+ const box=el('lex');box.hidden=false;
+ el('pron').textContent=Object.hasOwn(vocab.ipa,word)?'/'+vocab.ipa[word]+'/':'—';
+ el('sentence').replaceChildren();
+ if(source){
+  const mark=document.createElement('mark');
+  mark.textContent=source.slice(context.start,context.end);
+  el('sentence').append(source.slice(0,context.start),mark,source.slice(context.end));
+ }
+ el('sentence').hidden=!source;
+ el('sense').textContent=gloss?'本句释义 · 中文': '参考释义 · 中文';
+ el('gloss').textContent=gloss||dict.get(word)||'—';
+ const base=word.replaceAll('’',"'");
+ el('external').href='https://dictionary.cambridge.org/dictionary/english/'+encodeURIComponent(base);
+ el('listen').onclick=()=>{
+  stopAudio();
+  el('soundStatus').textContent='…';
+  const urls=['https://ssl.gstatic.com/dictionary/static/sounds/20200429/'+base+'--_us_1.mp3',
+   'https://www.oxfordlearnersdictionaries.com/media/english/us_pron/'+base[0]+'/'+base.slice(0,3).padEnd(3,'_')+'/'+base.slice(0,5).padEnd(5,'_')+'/'+base+'__us_1.mp3'];
+  if(['us','uk','ai','ftse','dec','bn','rmds','defi','us-china'].includes(word))urls.length=0;
+  function attempt(){
+   if(!urls.length){el('soundStatus').textContent='暂无录音，请查阅词典';return}
+   player.src=urls.shift();
+   player.play().catch(err=>{if(err.name!=='AbortError')attempt()});
+  }
+  player.onplaying=()=>el('soundStatus').textContent='▶';
+  player.onended=()=>el('soundStatus').textContent='';
+  attempt();
+ };
  el('meaning').hidden=false;el('meaning').value=meaning;
  el('remove').hidden=!words.has(word);
- el('remove').onclick=()=>{words.delete(word);refresh(true);book()};
+ el('remove').onclick=()=>{
+  words.delete(word);examples.delete(word);persist('market.examples',JSON.stringify([...examples]));
+  refresh(true);book();
+ };
+ if(anchor&&innerWidth>600){
+  const r=anchor.getBoundingClientRect(),d=el('panel');
+  d.style.margin='0';
+  d.style.left=Math.max(8,Math.min(innerWidth-d.offsetWidth-10,r.left-18))+'px';
+  d.style.top=Math.max(8,r.bottom+d.offsetHeight+18<innerHeight?r.bottom+8:r.top-d.offsetHeight-8)+'px';
+ }
 }
 function book(){
  const queue=[...words];
@@ -572,12 +1497,20 @@ function book(){
 }
 el('book').onclick=book;
 for(const field of document.querySelectorAll('article [lang=en]')){
- const parts=field.textContent.split(/([A-Za-z]+)/);
+ const text=field.textContent.trim();
+ const sentences=typeof Intl.Segmenter==='function'
+  ? [...new Intl.Segmenter('en',{granularity:'sentence'}).segment(text)]
+  : [{index:0,segment:text}];
+ const parts=text.split(/([A-Za-z]+(?:[’'-][A-Za-z]+)*)/);
+ let offset=0;
  field.replaceChildren(...parts.map((part,i)=>{
+  const start=offset;offset+=part.length;
   if(i%2===0)return part;
   const span=document.createElement('span');span.className='word';span.textContent=part;
   span.tabIndex=0;span.setAttribute('role','button');
-  span.onclick=()=>lookup(part.toLowerCase());
+  const sentence=sentences.find(s=>s.index<=start&&start<s.index+s.segment.length);
+  const pos=start-sentence.index;
+  span.onclick=()=>lookup(part.toLowerCase(),span,{text:sentence.segment,start:pos,end:pos+part.length,gloss:vocab.rows[text]?.[(i-1)/2]||''});
   span.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();span.click()}};
   return span;
  }));
@@ -900,7 +1833,7 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 route();
-const labelData="全球财经双语阅读|Global Markets|世界の金融ニュース|글로벌 금융 뉴스\n市场行情|Markets|マーケット|시장 시세\n市场晨读|Market Brief|市場速報|시장 브리핑\n行情详情|Quote details|相場詳細|시세 상세\n选择市场|Select market|市場を選択|시장 선택\n编辑自选行情|Edit watchlist|ウォッチリスト編集|관심 목록 편집\n编辑自选|Edit watchlist|リスト編集|목록 편집\n我的自选|Watchlist|ウォッチリスト|관심 목록\n加入自选|Watch|追加|추가\n已自选|Watching|追加済み|추가됨\n保存自选|Save|保存|저장\n清空选择|Clear|クリア|초기화\n恢复自动推荐|Reset to auto|自動に戻す|자동 선택 복원\n可跨市场勾选，保存后在本浏览器优先展示。|Select across markets. Saved in this browser.|複数市場から選択し、このブラウザに保存できます。|여러 시장에서 선택하고 이 브라우저에 저장하세요.\n输入名称或代码，如 腾讯、QQQ|Name or symbol|名称またはコード|종목명 또는 코드\n没有匹配的标的，请调整筛选条件。|No matches. Try another filter.|該当なし。条件を変更してください。|조건을 변경해 보세요.\n全部市场|All markets|全市場|전체 시장\n全部品种|All assets|全種類|전체 자산\n全部地区 · 按品种|Global · By asset|全地域・資産別|전체 지역 · 자산별\n按市场筛选|Market filter|市場別|시장별\n按品种筛选|Asset filter|種類別|자산별\n搜索标的|Symbol search|銘柄検索|종목 검색\n地区概览|Regional|地域別|지역별\n全球精选|Global picks|世界の主要銘柄|글로벌 주요 종목\n自动|Auto|自動|자동\n全球|Global|世界|글로벌\n美国|US|米国|미국\nA股|China A|中国A株|중국 A주\n港股|Hong Kong|香港株|홍콩\n美股|US equities|米国株|미국 주식\n韩股|Korea|韓国株|한국\n日股|Japan|日本株|일본\n欧洲|Europe|欧州|유럽\n美国国债收益率|US Treasury yields|米国債利回り|미국 국채 금리\n基点等于|bp =|bp =|bp =\n个百分点|percentage points|ポイント|%p\n每 1 单位左侧货币可兑换的右侧货币数量|Quote currency per unit of base currency|基準通貨1単位の交換レート|기준 통화 1단위당 환율\n美国开放式共同基金 · 美元单位净值，按交易日更新|US mutual funds · Daily NAV in USD|米国投信・日次基準価額（米ドル）|미국 펀드 · 일별 순자산가치 USD\n交易所交易基金 · 显示市场交易价格|ETFs · Market prices|ETF・市場価格|ETF · 시장 가격\n外汇|FX|為替|외환\n期货|Futures|先物|선물\n指数|Indices|指数|지수\n股票|Stocks|株式|주식\nETF 交易所基金|ETFs|ETF|ETF\n普通基金|Mutual funds|投資信託|일반 펀드\n基金净值|NAV|基準価額|순자산가치\n基金|Funds|投信|펀드\n国债|Bonds|国債|국채\n加密货币|Crypto|暗号資産|가상자산\n项|instruments|件|개\n夜间|Dark|夜間|다크\n日间|Light|昼間|라이트\n单词本|Vocabulary|単語帳|단어장\n关闭|Close|閉じる|닫기\n取消|Cancel|キャンセル|취소\n移除|Remove|削除|삭제\n保存到单词本|Save word|単語を保存|단어 저장\n填写中文释义|Add a definition|意味を入力|뜻 입력\n中文释义|Definition|意味|뜻\n可编辑释义|Edit definition|意味を編集|뜻 편집\n本地词库未收录，可手动添加释义。|Add your own definition.|意味を入力してください。|직접 뜻을 입력하세요.\n本轮完成|Review complete|復習完了|복습 완료\n已复习|Reviewed|復習済み|복습 완료\n个单词|words|語|개\n返回单词本|Back to words|単語帳へ|단어장으로\n先回忆中文释义|Recall the meaning|意味を思い出しましょう|뜻을 떠올려 보세요\n查看答案|Reveal|答えを見る|정답 보기\n下一张|Next|次へ|다음\n点击词条可编辑或移除。|Select a word to edit or remove.|単語を選んで編集・削除。|단어를 눌러 편집 또는 삭제하세요.\n点击新闻中的英文单词开始收藏。|Tap English words in the news to save them.|記事の英単語をタップして保存。|기사에서 영어 단어를 눌러 저장하세요.\n开始复习|Review|復習する|복습 시작\n全部来源|All sources|全メディア|전체 출처\n新闻来源|Source|配信元|출처\n搜索新闻|Search news|ニュース検索|뉴스 검색\n搜索标题或正文|Search headlines or text|見出し・本文を検索|제목 및 본문 검색\n我的收藏|Bookmarks|お気に入り|북마크\n已收藏|Saved|保存済み|저장됨\n收藏|Save|保存|저장\n阅读原文|Read source|原文へ|원문 보기\n暂无匹配资讯|No matching stories|該当記事なし|검색 결과 없음\n条资讯|stories|件|건\n共 |Total |全 |총 \n点击英文单词查看释义，加入单词本。|Tap English words to add them to your vocabulary.|英単語をタップして単語帳に追加。|영어 단어를 눌러 단어장에 추가하세요.\n仅供学习和信息参考，不构成投资建议。|For education only. Not investment advice.|学習用です。投資助言ではありません。|학습용 정보이며 투자 조언이 아닙니다.\n全球财经|Business|経済|경제\n市场资讯|Markets|市場|시장\n全部行情|Markets|市場一覧|전체 시세\n技术指标|Indicators|テクニカル指標|기술 지표\n相关双语简报 · 原文链接|Related stories|関連記事|관련 기사\n本期简报暂无直接匹配的新闻。|No matches in this edition.|今回の関連記事はありません。|이번 호에 관련 기사가 없습니다.\n同类行情|Similar assets|同じ種類の銘柄|관련 종목\n暂无可显示的行情|No quotes|表示なし|시세 없음\n数据说明|About the data|データについて|데이터 안내\n行情可能延迟。图中为各周期收盘值，区间高低按图中点位统计。国债以收益率展示，日变动以基点计。仅供学习参考。|Delayed data. Range uses plotted closes. Bond yields change in basis points. Educational use only.|遅延あり。高安は終値から算出。国債は利回りと前日比（bp）。学習用。|지연 가능. 종가 기준 범위이며 국채는 수익률과 일간 변동(bp)을 표시합니다. 학습용입니다.\n近一月走势 · 国债显示收益率和日变动基点，其余显示日涨跌幅 · 行情可能延迟|1 month · Daily changes in %, bond yields in bp · Delayed|過去1カ月・前日比（債券はbp）・遅延あり|최근 1개월 · 일일 변동률(국채는 bp) · 지연 가능\n简报生成于|Generated|作成|생성\n北京时间|UTC+8|UTC+8|UTC+8\n按北京时间每 4 小时取最后一条小时收盘值。|Last hourly close in each 4h window. |4時間ごとの最終時間足終値。|4시간 구간의 마지막 시간봉 종가.\n普通基金仅提供每日净值。|Daily NAV only. |日次基準価額のみ。|일별 순자산가치만 제공.\n北京时间 · 数据点时间来自行情源，休市空档已压缩，末点可能未收盘。快照生成于|UTC+8 · Trading gaps compressed. Last bar may be open. Snapshot |UTC+8・休場時間を省略。最新足は未確定の場合あり。作成 |UTC+8 · 휴장 구간 생략. 마지막 봉은 미확정일 수 있습니다. 생성\n日线快照|Daily snapshot|日足データ|일봉 스냅샷\n日变动|Daily change|前日比|일간 변동\n近一月日线收盘范围|1-month closing range|1カ月終値範囲|1개월 종가 범위\n15分钟|15m|15分|15분\n1小时|1h|1時間|1시간\n4小时|4h|4時間|4시간\n日线|Daily|日足|일봉\n区间低|Low|安値|저가\n高|High|高値|고가\n个点|points|点|포인트\n最新值低于均线|Below MA|平均線以下|이평선 미만\n最新值高于均线|Above MA|平均線以上|이평선 초과\n与均线持平|At MA|平均線と同値|이평선과 동일\n高位区间|Upper|高水準|높음\n低位区间|Lower|低水準|낮음\n中间区间|Middle|中間|중간\n图末端数据计算 · 均线及相对强弱指标仅供参考| · MA and RSI for reference only|・移動平均とRSIは参考値| · 이동평균 및 RSI는 참고용\n按|Based on |基準 |기준 \n基点|bp|bp|bp\n美元/人民币|Dollar/Yuan|米ドル/人民元|달러/위안\n美元/港元|Dollar/HK dollar|米ドル/香港ドル|달러/홍콩달러\n欧元/美元|Euro/Dollar|ユーロ/米ドル|유로/달러\n美元/日元|Dollar/Yen|米ドル/円|달러/엔\n英镑/美元|Pound/Dollar|英ポンド/米ドル|파운드/달러\n澳元/美元|Aussie/Dollar|豪ドル/米ドル|호주달러/달러\n美元/瑞郎|Dollar/Franc|米ドル/スイスフラン|달러/스위스프랑\n美元/加元|Dollar/Canadian dollar|米ドル/カナダドル|달러/캐나다달러\n美元/韩元|Dollar/Won|米ドル/韓国ウォン|달러/원\n先锋标普500指数基金|Vanguard 500 Index|バンガード500指数|뱅가드 500 지수\n先锋美国全市场基金|Vanguard Total Stock Market|バンガード全米株式|뱅가드 미국 전체 주식\n富达500指数基金|Fidelity 500 Index|フィデリティ500指数|피델리티 500 지수\n先锋美国债券总市场基金|Vanguard Total Bond Market|バンガード米国総合債券|뱅가드 미국 종합채권\n先锋房地产指数基金|Vanguard Real Estate|バンガード不動産|뱅가드 부동산\n美国5年期国债收益率|US 5Y yield|米5年債利回り|미국 5년물 금리\n美国10年期国债收益率|US 10Y yield|米10年債利回り|미국 10년물 금리\n美国30年期国债收益率|US 30Y yield|米30年債利回り|미국 30년물 금리\n上证指数|Shanghai Composite|上海総合指数|상하이 종합\n深证成指|Shenzhen Component|深圳成分指数|선전 성분\n恒生指数|Hang Seng|ハンセン指数|항셍\n恒生国企指数|Hang Seng China Enterprises|香港H株指数|항셍 중국기업\n标普|S&P|S&P|S&P\n纳斯达克综合|Nasdaq Composite|ナスダック総合|나스닥 종합\n道琼斯工业|Dow Jones Industrial|NYダウ|다우존스 산업\n日经|Nikkei|日経|닛케이\n韩国综合指数|KOSPI|韓国総合株価指数|코스피\n科斯达克|KOSDAQ|コスダック|코스닥\n英国富时|FTSE|英国FTSE|영국 FTSE\n德国|Germany|ドイツ|독일\n法国|France|フランス|프랑스\n比特币|Bitcoin|ビットコイン|비트코인\n以太坊|Ether|イーサ|이더리움\n黄金|Gold|金|금\n原油|Crude oil|原油|원유\n白银|Silver|銀|은\n贵州茅台|Kweichow Moutai|貴州茅台酒|귀주모태주\n宁德时代|CATL|CATL|CATL\n腾讯控股|Tencent|テンセント|텐센트\n阿里巴巴|Alibaba|アリババ|알리바바\n苹果|Apple|アップル|애플\n英伟达|Nvidia|エヌビディア|엔비디아\n微软|Microsoft|マイクロソフト|마이크로소프트\n特斯拉|Tesla|テスラ|테슬라\n丰田汽车|Toyota|トヨタ自動車|도요타자동차\n三星电子|Samsung Electronics|サムスン電子|삼성전자\n华泰柏瑞沪深300|Huatai-PB CSI 300|華泰柏瑞 CSI 300|화타이 CSI 300\n华夏上证50|ChinaAMC SSE 50|華夏 SSE 50|화샤 SSE 50\n盈富基金|Tracker Fund of Hong Kong|香港トラッカー|홍콩 트래커\n先锋标普500|Vanguard S&P 500|バンガード S&P 500|뱅가드 S&P 500\n景顺纳指100|Invesco Nasdaq 100|インベスコ Nasdaq 100|인베스코 나스닥 100\n先锋全球股票|Vanguard Total World|バンガード全世界株式|뱅가드 전세계 주식\n野村|Nomura|野村|노무라\n走势图，可用左右键查看价格|Chart, use arrow keys|矢印キーで価格を表示|화살표로 가격 확인\n走势图|Chart|チャート|차트\n行情分类|Asset classes|資産分類|자산 분류\n暂无报价|Unavailable|データなし|데이터 없음\n历史缓存|Cached|保存データ|저장된 데이터\n";
+const labelData="全球财经双语阅读|Global Markets|世界の金融ニュース|글로벌 금융 뉴스\n市场行情|Markets|マーケット|시장 시세\n市场晨读|Market Brief|市場速報|시장 브리핑\n行情详情|Quote details|相場詳細|시세 상세\n选择市场|Select market|市場を選択|시장 선택\n编辑自选行情|Edit watchlist|ウォッチリスト編集|관심 목록 편집\n编辑自选|Edit watchlist|リスト編集|목록 편집\n我的自选|Watchlist|ウォッチリスト|관심 목록\n加入自选|Watch|追加|추가\n已自选|Watching|追加済み|추가됨\n保存自选|Save|保存|저장\n清空选择|Clear|クリア|초기화\n恢复自动推荐|Reset to auto|自動に戻す|자동 선택 복원\n可跨市场勾选，保存后在本浏览器优先展示。|Select across markets. Saved in this browser.|複数市場から選択し、このブラウザに保存できます。|여러 시장에서 선택하고 이 브라우저에 저장하세요.\n输入名称或代码，如 腾讯、QQQ|Name or symbol|名称またはコード|종목명 또는 코드\n没有匹配的标的，请调整筛选条件。|No matches. Try another filter.|該当なし。条件を変更してください。|조건을 변경해 보세요.\n全部市场|All markets|全市場|전체 시장\n全部品种|All assets|全種類|전체 자산\n全部地区 · 按品种|Global · By asset|全地域・資産別|전체 지역 · 자산별\n按市场筛选|Market filter|市場別|시장별\n按品种筛选|Asset filter|種類別|자산별\n搜索标的|Symbol search|銘柄検索|종목 검색\n地区概览|Regional|地域別|지역별\n全球精选|Global picks|世界の主要銘柄|글로벌 주요 종목\n自动|Auto|自動|자동\n全球|Global|世界|글로벌\n美国|US|米国|미국\nA股|China A|中国A株|중국 A주\n港股|Hong Kong|香港株|홍콩\n美股|US equities|米国株|미국 주식\n韩股|Korea|韓国株|한국\n日股|Japan|日本株|일본\n欧洲|Europe|欧州|유럽\n美国国债收益率|US Treasury yields|米国債利回り|미국 국채 금리\n基点等于|bp =|bp =|bp =\n个百分点|percentage points|ポイント|%p\n每 1 单位左侧货币可兑换的右侧货币数量|Quote currency per unit of base currency|基準通貨1単位の交換レート|기준 통화 1단위당 환율\n美国开放式共同基金 · 美元单位净值，按交易日更新|US mutual funds · Daily NAV in USD|米国投信・日次基準価額（米ドル）|미국 펀드 · 일별 순자산가치 USD\n交易所交易基金 · 显示市场交易价格|ETFs · Market prices|ETF・市場価格|ETF · 시장 가격\n外汇|FX|為替|외환\n期货|Futures|先物|선물\n指数|Indices|指数|지수\n股票|Stocks|株式|주식\nETF 交易所基金|ETFs|ETF|ETF\n普通基金|Mutual funds|投資信託|일반 펀드\n基金净值|NAV|基準価額|순자산가치\n基金|Funds|投信|펀드\n国债|Bonds|国債|국채\n加密货币|Crypto|暗号資産|가상자산\n项|instruments|件|개\n夜间|Dark|夜間|다크\n日间|Light|昼間|라이트\n单词本|Vocabulary|単語帳|단어장\n关闭|Close|閉じる|닫기\n取消|Cancel|キャンセル|취소\n移除|Remove|削除|삭제\n保存到单词本|Save word|単語を保存|단어 저장\n填写中文释义|Add a definition|意味を入力|뜻 입력\n中文释义|Definition|意味|뜻\n可编辑释义|Edit definition|意味を編集|뜻 편집\n本地词库未收录，可手动添加释义。|Add your own definition.|意味を入力してください。|직접 뜻을 입력하세요.\n本轮完成|Review complete|復習完了|복습 완료\n已复习|Reviewed|復習済み|복습 완료\n个单词|words|語|개\n返回单词本|Back to words|単語帳へ|단어장으로\n先回忆中文释义|Recall the meaning|意味を思い出しましょう|뜻을 떠올려 보세요\n查看答案|Reveal|答えを見る|정답 보기\n下一张|Next|次へ|다음\n点击词条可编辑或移除。|Select a word to edit or remove.|単語を選んで編集・削除。|단어를 눌러 편집 또는 삭제하세요.\n点击新闻中的英文单词开始收藏。|Tap English words in the news to save them.|記事の英単語をタップして保存。|기사에서 영어 단어를 눌러 저장하세요.\n开始复习|Review|復習する|복습 시작\n全部来源|All sources|全メディア|전체 출처\n新闻来源|Source|配信元|출처\n搜索新闻|Search news|ニュース検索|뉴스 검색\n搜索标题或正文|Search headlines or text|見出し・本文を検索|제목 및 본문 검색\n我的收藏|Bookmarks|お気に入り|북마크\n已收藏|Saved|保存済み|저장됨\n收藏|Save|保存|저장\n阅读原文|Read source|原文へ|원문 보기\n暂无匹配资讯|No matching stories|該当記事なし|검색 결과 없음\n条资讯|stories|件|건\n共 |Total |全 |총 \n点击英文单词查看释义，加入单词本。|Tap English words to add them to your vocabulary.|英単語をタップして単語帳に追加。|영어 단어를 눌러 단어장에 추가하세요.\n仅供学习和信息参考，不构成投资建议。|For education only. Not investment advice.|学習用です。投資助言ではありません。|학습용 정보이며 투자 조언이 아닙니다.\n全球财经|Business|経済|경제\n市场资讯|Markets|市場|시장\n全部行情|Markets|市場一覧|전체 시세\n技术指标|Indicators|テクニカル指標|기술 지표\n相关双语简报 · 原文链接|Related stories|関連記事|관련 기사\n本期简报暂无直接匹配的新闻。|No matches in this edition.|今回の関連記事はありません。|이번 호에 관련 기사가 없습니다.\n同类行情|Similar assets|同じ種類の銘柄|관련 종목\n暂无可显示的行情|No quotes|表示なし|시세 없음\n数据说明|About the data|データについて|데이터 안내\n行情可能延迟。图中为各周期收盘值，区间高低按图中点位统计。国债以收益率展示，日变动以基点计。仅供学习参考。|Delayed data. Range uses plotted closes. Bond yields change in basis points. Educational use only.|遅延あり。高安は終値から算出。国債は利回りと前日比（bp）。学習用。|지연 가능. 종가 기준 범위이며 국채는 수익률과 일간 변동(bp)을 표시합니다. 학습용입니다.\n近一月走势 · 国债显示收益率和日变动基点，其余显示日涨跌幅 · 行情可能延迟|1 month · Daily changes in %, bond yields in bp · Delayed|過去1カ月・前日比（債券はbp）・遅延あり|최근 1개월 · 일일 변동률(국채는 bp) · 지연 가능\n简报生成于|Generated|作成|생성\n北京时间|UTC+8|UTC+8|UTC+8\n按北京时间每 4 小时取最后一条小时收盘值。|Last hourly close in each 4h window. |4時間ごとの最終時間足終値。|4시간 구간의 마지막 시간봉 종가.\n普通基金仅提供每日净值。|Daily NAV only. |日次基準価額のみ。|일별 순자산가치만 제공.\n北京时间 · 数据点时间来自行情源，休市空档已压缩，末点可能未收盘。快照生成于|UTC+8 · Trading gaps compressed. Last bar may be open. Snapshot |UTC+8・休場時間を省略。最新足は未確定の場合あり。作成 |UTC+8 · 휴장 구간 생략. 마지막 봉은 미확정일 수 있습니다. 생성\n日线快照|Daily snapshot|日足データ|일봉 스냅샷\n日变动|Daily change|前日比|일간 변동\n近一月日线收盘范围|1-month closing range|1カ月終値範囲|1개월 종가 범위\n15分钟|15m|15分|15분\n1小时|1h|1時間|1시간\n4小时|4h|4時間|4시간\n日线|Daily|日足|일봉\n区间低|Low|安値|저가\n高|High|高値|고가\n个点|points|点|포인트\n最新值低于均线|Below MA|平均線以下|이평선 미만\n最新值高于均线|Above MA|平均線以上|이평선 초과\n与均线持平|At MA|平均線と同値|이평선과 동일\n高位区间|Upper|高水準|높음\n低位区间|Lower|低水準|낮음\n中间区间|Middle|中間|중간\n图末端数据计算 · 均线及相对强弱指标仅供参考| · MA and RSI for reference only|・移動平均とRSIは参考値| · 이동평균 및 RSI는 참고용\n按|Based on |基準 |기준 \n基点|bp|bp|bp\n美元/人民币|Dollar/Yuan|米ドル/人民元|달러/위안\n美元/港元|Dollar/HK dollar|米ドル/香港ドル|달러/홍콩달러\n欧元/美元|Euro/Dollar|ユーロ/米ドル|유로/달러\n美元/日元|Dollar/Yen|米ドル/円|달러/엔\n英镑/美元|Pound/Dollar|英ポンド/米ドル|파운드/달러\n澳元/美元|Aussie/Dollar|豪ドル/米ドル|호주달러/달러\n美元/瑞郎|Dollar/Franc|米ドル/スイスフラン|달러/스위스프랑\n美元/加元|Dollar/Canadian dollar|米ドル/カナダドル|달러/캐나다달러\n美元/韩元|Dollar/Won|米ドル/韓国ウォン|달러/원\n先锋标普500指数基金|Vanguard 500 Index|バンガード500指数|뱅가드 500 지수\n先锋美国全市场基金|Vanguard Total Stock Market|バンガード全米株式|뱅가드 미국 전체 주식\n富达500指数基金|Fidelity 500 Index|フィデリティ500指数|피델리티 500 지수\n先锋美国债券总市场基金|Vanguard Total Bond Market|バンガード米国総合債券|뱅가드 미국 종합채권\n先锋房地产指数基金|Vanguard Real Estate|バンガード不動産|뱅가드 부동산\n美国5年期国债收益率|US 5Y yield|米5年債利回り|미국 5년물 금리\n美国10年期国债收益率|US 10Y yield|米10年債利回り|미국 10년물 금리\n美国30年期国债收益率|US 30Y yield|米30年債利回り|미국 30년물 금리\n上证指数|Shanghai Composite|上海総合指数|상하이 종합\n深证成指|Shenzhen Component|深圳成分指数|선전 성분\n恒生指数|Hang Seng|ハンセン指数|항셍\n恒生国企指数|Hang Seng China Enterprises|香港H株指数|항셍 중국기업\n标普|S&P|S&P|S&P\n纳斯达克综合|Nasdaq Composite|ナスダック総合|나스닥 종합\n道琼斯工业|Dow Jones Industrial|NYダウ|다우존스 산업\n日经|Nikkei|日経|닛케이\n韩国综合指数|KOSPI|韓国総合株価指数|코스피\n科斯达克|KOSDAQ|コスダック|코스닥\n英国富时|FTSE|英国FTSE|영국 FTSE\n德国|Germany|ドイツ|독일\n法国|France|フランス|프랑스\n比特币|Bitcoin|ビットコイン|비트코인\n以太坊|Ether|イーサ|이더리움\n黄金|Gold|金|금\n原油|Crude oil|原油|원유\n白银|Silver|銀|은\n贵州茅台|Kweichow Moutai|貴州茅台酒|귀주모태주\n宁德时代|CATL|CATL|CATL\n腾讯控股|Tencent|テンセント|텐센트\n阿里巴巴|Alibaba|アリババ|알리바바\n苹果|Apple|アップル|애플\n英伟达|Nvidia|エヌビディア|엔비디아\n微软|Microsoft|マイクロソフト|마이크로소프트\n特斯拉|Tesla|テスラ|테슬라\n丰田汽车|Toyota|トヨタ自動車|도요타자동차\n三星电子|Samsung Electronics|サムスン電子|삼성전자\n华泰柏瑞沪深300|Huatai-PB CSI 300|華泰柏瑞 CSI 300|화타이 CSI 300\n华夏上证50|ChinaAMC SSE 50|華夏 SSE 50|화샤 SSE 50\n盈富基金|Tracker Fund of Hong Kong|香港トラッカー|홍콩 트래커\n先锋标普500|Vanguard S&P 500|バンガード S&P 500|뱅가드 S&P 500\n景顺纳指100|Invesco Nasdaq 100|インベスコ Nasdaq 100|인베스코 나스닥 100\n先锋全球股票|Vanguard Total World|バンガード全世界株式|뱅가드 전세계 주식\n野村|Nomura|野村|노무라\n走势图，可用左右键查看价格|Chart, use arrow keys|矢印キーで価格を表示|화살표로 가격 확인\n走势图|Chart|チャート|차트\n行情分类|Asset classes|資産分類|자산 분류\n暂无报价|Unavailable|データなし|데이터 없음\n历史缓存|Cached|保存データ|저장된 데이터\n美式发音|US audio|米国発音|미국식 발음\n暂无录音，请查阅词典|Audio unavailable · Check dictionary|音声なし・辞書を参照|녹음 없음 · 사전 참고\n更新收藏|Update|更新|업데이트\n本句释义 · 中文|In context · Chinese|文中の意味・中国語|문맥상 의미 · 중국어\n参考释义 · 中文|Gloss · Chinese|意味・中国語|참고 뜻 · 중국어\n";
 const storyData={
   "Tobacco giant Imperial Brands set to leave UK stock market in £30bn takeover": {
     "ja": "英ペリアル、買収で上場廃止へ\n300億ポンドの買収により、ダビドフなどを持つ同社はFTSE100から外れる見通し。",
@@ -983,7 +1916,7 @@ function localize(text){
 const original=new WeakMap();
 function translateNode(node){
  const parent=node.parentElement;
- if(!parent||parent.closest('script,style,.zh,[lang="en"]:is(h2,p),#language,#reading,#list'))return;
+ if(!parent||parent.closest('script,style,.zh,[lang="en"]:is(h2,p),#language,#reading,#list,#gloss,#sentence'))return;
  if(node.nodeType===3){
   const entry=original.get(node);
   const source=entry&&node.data===entry.result?entry.source:node.data;
