@@ -165,6 +165,9 @@ mark{background:#d2ef9e;color:#123932;border-radius:3px}
 .single .lead .zh h2{font-size:28px}
 .single .zh p{font:16px/1.8 system-ui}
 @media(max-width:620px){.single .lead .zh h2{font-size:23px}}
+.translateStory{align-self:flex-start;background:var(--tint);color:var(--accent);font-size:14px;margin:0 0 12px;padding:6px 12px}
+.translateStory:hover{color:white}
+#wordTranslation{margin:8px 0;color:var(--muted);font-size:14px;line-height:1.65}
 </style>
 <header><div class="wrap"><div><small>AI MARKET ASSISTANT</small><h1>全球财经双语阅读</h1></div>
 <select id="language" aria-label="Language">
@@ -558,7 +561,7 @@ Meta 表示将上诉，称该决定基于对其产品和隐私保护措施的错
 <span id="pron"></span><button id="listen">▶ 美式发音</button>
 <button id="british">▶ 英式发音</button><button id="readSentence">▶ 朗读原句</button><button id="stopWord">停止</button>
 <small id="soundStatus" role="status"></small>
-<div id="sentence" lang="en"></div>
+<div id="sentence" lang="en"></div><div id="wordTranslation" lang="zh"></div>
 <small id="sense"></small><b id="gloss" lang="zh"></b>
 <a id="external" target="_blank" rel="noopener noreferrer">Cambridge Dictionary ↗</a>
 </div><div id="list"></div>
@@ -1450,6 +1453,12 @@ el('panel').addEventListener('click',e=>{
 });
 function lookup(word,anchor,context=examples.get(word)){
  const source=context?.text||'';
+ if(anchor){
+  const [headline,...paragraph]=(anchor.closest('article').dataset.chinese||'').split('\n');
+  context.translation=anchor.closest('h2')?headline:paragraph.join('\n');
+ }
+ el('wordTranslation').textContent=context?.translation?'中文参考 · '+context.translation:'';
+ el('wordTranslation').hidden=!context?.translation;
  const gloss=context?.gloss||'';
  const meaning=words.get(word)||gloss||dict.get(word)||'';
  panel(word,'',words.has(word)?'更新收藏':'☆ 保存到单词本',()=>{
@@ -1845,7 +1854,7 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 route();
-const labelData="全球财经双语阅读|Global Markets|世界の金融ニュース|글로벌 금융 뉴스\n市场行情|Markets|マーケット|시장 시세\n市场晨读|Market Brief|市場速報|시장 브리핑\n行情详情|Quote details|相場詳細|시세 상세\n选择市场|Select market|市場を選択|시장 선택\n编辑自选行情|Edit watchlist|ウォッチリスト編集|관심 목록 편집\n编辑自选|Edit watchlist|リスト編集|목록 편집\n我的自选|Watchlist|ウォッチリスト|관심 목록\n加入自选|Watch|追加|추가\n已自选|Watching|追加済み|추가됨\n保存自选|Save|保存|저장\n清空选择|Clear|クリア|초기화\n恢复自动推荐|Reset to auto|自動に戻す|자동 선택 복원\n可跨市场勾选，保存后在本浏览器优先展示。|Select across markets. Saved in this browser.|複数市場から選択し、このブラウザに保存できます。|여러 시장에서 선택하고 이 브라우저에 저장하세요.\n输入名称或代码，如 腾讯、QQQ|Name or symbol|名称またはコード|종목명 또는 코드\n没有匹配的标的，请调整筛选条件。|No matches. Try another filter.|該当なし。条件を変更してください。|조건을 변경해 보세요.\n全部市场|All markets|全市場|전체 시장\n全部品种|All assets|全種類|전체 자산\n全部地区 · 按品种|Global · By asset|全地域・資産別|전체 지역 · 자산별\n按市场筛选|Market filter|市場別|시장별\n按品种筛选|Asset filter|種類別|자산별\n搜索标的|Symbol search|銘柄検索|종목 검색\n地区概览|Regional|地域別|지역별\n全球精选|Global picks|世界の主要銘柄|글로벌 주요 종목\n自动|Auto|自動|자동\n全球|Global|世界|글로벌\n美国|US|米国|미국\nA股|China A|中国A株|중국 A주\n港股|Hong Kong|香港株|홍콩\n美股|US equities|米国株|미국 주식\n韩股|Korea|韓国株|한국\n日股|Japan|日本株|일본\n欧洲|Europe|欧州|유럽\n美国国债收益率|US Treasury yields|米国債利回り|미국 국채 금리\n基点等于|bp =|bp =|bp =\n个百分点|percentage points|ポイント|%p\n每 1 单位左侧货币可兑换的右侧货币数量|Quote currency per unit of base currency|基準通貨1単位の交換レート|기준 통화 1단위당 환율\n美国开放式共同基金 · 美元单位净值，按交易日更新|US mutual funds · Daily NAV in USD|米国投信・日次基準価額（米ドル）|미국 펀드 · 일별 순자산가치 USD\n交易所交易基金 · 显示市场交易价格|ETFs · Market prices|ETF・市場価格|ETF · 시장 가격\n外汇|FX|為替|외환\n期货|Futures|先物|선물\n指数|Indices|指数|지수\n股票|Stocks|株式|주식\nETF 交易所基金|ETFs|ETF|ETF\n普通基金|Mutual funds|投資信託|일반 펀드\n基金净值|NAV|基準価額|순자산가치\n基金|Funds|投信|펀드\n国债|Bonds|国債|국채\n加密货币|Crypto|暗号資産|가상자산\n项|instruments|件|개\n夜间|Dark|夜間|다크\n日间|Light|昼間|라이트\n单词本|Vocabulary|単語帳|단어장\n关闭|Close|閉じる|닫기\n取消|Cancel|キャンセル|취소\n移除|Remove|削除|삭제\n保存到单词本|Save word|単語を保存|단어 저장\n填写中文释义|Add a definition|意味を入力|뜻 입력\n中文释义|Definition|意味|뜻\n可编辑释义|Edit definition|意味を編集|뜻 편집\n本地词库未收录，可手动添加释义。|Add your own definition.|意味を入力してください。|직접 뜻을 입력하세요.\n本轮完成|Review complete|復習完了|복습 완료\n已复习|Reviewed|復習済み|복습 완료\n个单词|words|語|개\n返回单词本|Back to words|単語帳へ|단어장으로\n先回忆中文释义|Recall the meaning|意味を思い出しましょう|뜻을 떠올려 보세요\n查看答案|Reveal|答えを見る|정답 보기\n下一张|Next|次へ|다음\n点击词条可编辑或移除。|Select a word to edit or remove.|単語を選んで編集・削除。|단어를 눌러 편집 또는 삭제하세요.\n点击新闻中的英文单词开始收藏。|Tap English words in the news to save them.|記事の英単語をタップして保存。|기사에서 영어 단어를 눌러 저장하세요.\n开始复习|Review|復習する|복습 시작\n全部来源|All sources|全メディア|전체 출처\n新闻来源|Source|配信元|출처\n搜索新闻|Search news|ニュース検索|뉴스 검색\n搜索标题或正文|Search headlines or text|見出し・本文を検索|제목 및 본문 검색\n我的收藏|Bookmarks|お気に入り|북마크\n已收藏|Saved|保存済み|저장됨\n收藏|Save|保存|저장\n阅读原文|Read source|原文へ|원문 보기\n暂无匹配资讯|No matching stories|該当記事なし|검색 결과 없음\n条资讯|stories|件|건\n共 |Total |全 |총 \n点击英文单词查看释义，加入单词本。|Tap English words to add them to your vocabulary.|英単語をタップして単語帳に追加。|영어 단어를 눌러 단어장에 추가하세요.\n仅供学习和信息参考，不构成投资建议。|For education only. Not investment advice.|学習用です。投資助言ではありません。|학습용 정보이며 투자 조언이 아닙니다.\n全球财经|Business|経済|경제\n市场资讯|Markets|市場|시장\n全部行情|Markets|市場一覧|전체 시세\n技术指标|Indicators|テクニカル指標|기술 지표\n相关双语简报 · 原文链接|Related stories|関連記事|관련 기사\n本期简报暂无直接匹配的新闻。|No matches in this edition.|今回の関連記事はありません。|이번 호에 관련 기사가 없습니다.\n同类行情|Similar assets|同じ種類の銘柄|관련 종목\n暂无可显示的行情|No quotes|表示なし|시세 없음\n数据说明|About the data|データについて|데이터 안내\n行情可能延迟。图中为各周期收盘值，区间高低按图中点位统计。国债以收益率展示，日变动以基点计。仅供学习参考。|Delayed data. Range uses plotted closes. Bond yields change in basis points. Educational use only.|遅延あり。高安は終値から算出。国債は利回りと前日比（bp）。学習用。|지연 가능. 종가 기준 범위이며 국채는 수익률과 일간 변동(bp)을 표시합니다. 학습용입니다.\n近一月走势 · 国债显示收益率和日变动基点，其余显示日涨跌幅 · 行情可能延迟|1 month · Daily changes in %, bond yields in bp · Delayed|過去1カ月・前日比（債券はbp）・遅延あり|최근 1개월 · 일일 변동률(국채는 bp) · 지연 가능\n简报生成于|Generated|作成|생성\n北京时间|UTC+8|UTC+8|UTC+8\n按北京时间每 4 小时取最后一条小时收盘值。|Last hourly close in each 4h window. |4時間ごとの最終時間足終値。|4시간 구간의 마지막 시간봉 종가.\n普通基金仅提供每日净值。|Daily NAV only. |日次基準価額のみ。|일별 순자산가치만 제공.\n北京时间 · 数据点时间来自行情源，休市空档已压缩，末点可能未收盘。快照生成于|UTC+8 · Trading gaps compressed. Last bar may be open. Snapshot |UTC+8・休場時間を省略。最新足は未確定の場合あり。作成 |UTC+8 · 휴장 구간 생략. 마지막 봉은 미확정일 수 있습니다. 생성\n日线快照|Daily snapshot|日足データ|일봉 스냅샷\n日变动|Daily change|前日比|일간 변동\n近一月日线收盘范围|1-month closing range|1カ月終値範囲|1개월 종가 범위\n15分钟|15m|15分|15분\n1小时|1h|1時間|1시간\n4小时|4h|4時間|4시간\n日线|Daily|日足|일봉\n区间低|Low|安値|저가\n高|High|高値|고가\n个点|points|点|포인트\n最新值低于均线|Below MA|平均線以下|이평선 미만\n最新值高于均线|Above MA|平均線以上|이평선 초과\n与均线持平|At MA|平均線と同値|이평선과 동일\n高位区间|Upper|高水準|높음\n低位区间|Lower|低水準|낮음\n中间区间|Middle|中間|중간\n图末端数据计算 · 均线及相对强弱指标仅供参考| · MA and RSI for reference only|・移動平均とRSIは参考値| · 이동평균 및 RSI는 참고용\n按|Based on |基準 |기준 \n基点|bp|bp|bp\n美元/人民币|Dollar/Yuan|米ドル/人民元|달러/위안\n美元/港元|Dollar/HK dollar|米ドル/香港ドル|달러/홍콩달러\n欧元/美元|Euro/Dollar|ユーロ/米ドル|유로/달러\n美元/日元|Dollar/Yen|米ドル/円|달러/엔\n英镑/美元|Pound/Dollar|英ポンド/米ドル|파운드/달러\n澳元/美元|Aussie/Dollar|豪ドル/米ドル|호주달러/달러\n美元/瑞郎|Dollar/Franc|米ドル/スイスフラン|달러/스위스프랑\n美元/加元|Dollar/Canadian dollar|米ドル/カナダドル|달러/캐나다달러\n美元/韩元|Dollar/Won|米ドル/韓国ウォン|달러/원\n先锋标普500指数基金|Vanguard 500 Index|バンガード500指数|뱅가드 500 지수\n先锋美国全市场基金|Vanguard Total Stock Market|バンガード全米株式|뱅가드 미국 전체 주식\n富达500指数基金|Fidelity 500 Index|フィデリティ500指数|피델리티 500 지수\n先锋美国债券总市场基金|Vanguard Total Bond Market|バンガード米国総合債券|뱅가드 미국 종합채권\n先锋房地产指数基金|Vanguard Real Estate|バンガード不動産|뱅가드 부동산\n美国5年期国债收益率|US 5Y yield|米5年債利回り|미국 5년물 금리\n美国10年期国债收益率|US 10Y yield|米10年債利回り|미국 10년물 금리\n美国30年期国债收益率|US 30Y yield|米30年債利回り|미국 30년물 금리\n上证指数|Shanghai Composite|上海総合指数|상하이 종합\n深证成指|Shenzhen Component|深圳成分指数|선전 성분\n恒生指数|Hang Seng|ハンセン指数|항셍\n恒生国企指数|Hang Seng China Enterprises|香港H株指数|항셍 중국기업\n标普|S&P|S&P|S&P\n纳斯达克综合|Nasdaq Composite|ナスダック総合|나스닥 종합\n道琼斯工业|Dow Jones Industrial|NYダウ|다우존스 산업\n日经|Nikkei|日経|닛케이\n韩国综合指数|KOSPI|韓国総合株価指数|코스피\n科斯达克|KOSDAQ|コスダック|코스닥\n英国富时|FTSE|英国FTSE|영국 FTSE\n德国|Germany|ドイツ|독일\n法国|France|フランス|프랑스\n比特币|Bitcoin|ビットコイン|비트코인\n以太坊|Ether|イーサ|이더리움\n黄金|Gold|金|금\n原油|Crude oil|原油|원유\n白银|Silver|銀|은\n贵州茅台|Kweichow Moutai|貴州茅台酒|귀주모태주\n宁德时代|CATL|CATL|CATL\n腾讯控股|Tencent|テンセント|텐센트\n阿里巴巴|Alibaba|アリババ|알리바바\n苹果|Apple|アップル|애플\n英伟达|Nvidia|エヌビディア|엔비디아\n微软|Microsoft|マイクロソフト|마이크로소프트\n特斯拉|Tesla|テスラ|테슬라\n丰田汽车|Toyota|トヨタ自動車|도요타자동차\n三星电子|Samsung Electronics|サムスン電子|삼성전자\n华泰柏瑞沪深300|Huatai-PB CSI 300|華泰柏瑞 CSI 300|화타이 CSI 300\n华夏上证50|ChinaAMC SSE 50|華夏 SSE 50|화샤 SSE 50\n盈富基金|Tracker Fund of Hong Kong|香港トラッカー|홍콩 트래커\n先锋标普500|Vanguard S&P 500|バンガード S&P 500|뱅가드 S&P 500\n景顺纳指100|Invesco Nasdaq 100|インベスコ Nasdaq 100|인베스코 나스닥 100\n先锋全球股票|Vanguard Total World|バンガード全世界株式|뱅가드 전세계 주식\n野村|Nomura|野村|노무라\n走势图，可用左右键查看价格|Chart, use arrow keys|矢印キーで価格を表示|화살표로 가격 확인\n走势图|Chart|チャート|차트\n行情分类|Asset classes|資産分類|자산 분류\n暂无报价|Unavailable|データなし|데이터 없음\n历史缓存|Cached|保存データ|저장된 데이터\n美式发音|US audio|米国発音|미국식 발음\n暂无录音，请查阅词典|Audio unavailable · Check dictionary|音声なし・辞書を参照|녹음 없음 · 사전 참고\n更新收藏|Update|更新|업데이트\n本句释义 · 中文|In context · Chinese|文中の意味・中国語|문맥상 의미 · 중국어\n参考释义 · 中文|Gloss · Chinese|意味・中国語|참고 뜻 · 중국어\n美式英语|US English|アメリカ英語|미국 영어\n英式英语|UK English|イギリス英語|영국 영어\n英式发音|UK audio|英国発音|영국식 발음\n朗读原句|Read sentence|例文を読む|문장 읽기\n朗读整段|Read paragraph|段落を読む|문단 읽기\n朗读选区|Read selection|選択部分を読む|선택 영역 읽기\n停止|Stop|停止|정지\n选中英文即可朗读，点词可听原句|Select text to listen or tap a word for its sentence|英文を選択して読み上げ、単語をタップして例文を再生|영문 선택 시 읽기, 단어를 누르면 문장 재생\n无法朗读，请检查设备英语语音包|Check English voices on your device|英語音声を確認してください|기기 영어 음성을 확인하세요\n浏览器不支持朗读|Speech unavailable|読み上げ非対応|음성 미지원\n已改用可用语音|Available voice used|代替音声を使用|대체 음성 사용\n";
+const labelData="全球财经双语阅读|Global Markets|世界の金融ニュース|글로벌 금융 뉴스\n市场行情|Markets|マーケット|시장 시세\n市场晨读|Market Brief|市場速報|시장 브리핑\n行情详情|Quote details|相場詳細|시세 상세\n选择市场|Select market|市場を選択|시장 선택\n编辑自选行情|Edit watchlist|ウォッチリスト編集|관심 목록 편집\n编辑自选|Edit watchlist|リスト編集|목록 편집\n我的自选|Watchlist|ウォッチリスト|관심 목록\n加入自选|Watch|追加|추가\n已自选|Watching|追加済み|추가됨\n保存自选|Save|保存|저장\n清空选择|Clear|クリア|초기화\n恢复自动推荐|Reset to auto|自動に戻す|자동 선택 복원\n可跨市场勾选，保存后在本浏览器优先展示。|Select across markets. Saved in this browser.|複数市場から選択し、このブラウザに保存できます。|여러 시장에서 선택하고 이 브라우저에 저장하세요.\n输入名称或代码，如 腾讯、QQQ|Name or symbol|名称またはコード|종목명 또는 코드\n没有匹配的标的，请调整筛选条件。|No matches. Try another filter.|該当なし。条件を変更してください。|조건을 변경해 보세요.\n全部市场|All markets|全市場|전체 시장\n全部品种|All assets|全種類|전체 자산\n全部地区 · 按品种|Global · By asset|全地域・資産別|전체 지역 · 자산별\n按市场筛选|Market filter|市場別|시장별\n按品种筛选|Asset filter|種類別|자산별\n搜索标的|Symbol search|銘柄検索|종목 검색\n地区概览|Regional|地域別|지역별\n全球精选|Global picks|世界の主要銘柄|글로벌 주요 종목\n自动|Auto|自動|자동\n全球|Global|世界|글로벌\n美国|US|米国|미국\nA股|China A|中国A株|중국 A주\n港股|Hong Kong|香港株|홍콩\n美股|US equities|米国株|미국 주식\n韩股|Korea|韓国株|한국\n日股|Japan|日本株|일본\n欧洲|Europe|欧州|유럽\n美国国债收益率|US Treasury yields|米国債利回り|미국 국채 금리\n基点等于|bp =|bp =|bp =\n个百分点|percentage points|ポイント|%p\n每 1 单位左侧货币可兑换的右侧货币数量|Quote currency per unit of base currency|基準通貨1単位の交換レート|기준 통화 1단위당 환율\n美国开放式共同基金 · 美元单位净值，按交易日更新|US mutual funds · Daily NAV in USD|米国投信・日次基準価額（米ドル）|미국 펀드 · 일별 순자산가치 USD\n交易所交易基金 · 显示市场交易价格|ETFs · Market prices|ETF・市場価格|ETF · 시장 가격\n外汇|FX|為替|외환\n期货|Futures|先物|선물\n指数|Indices|指数|지수\n股票|Stocks|株式|주식\nETF 交易所基金|ETFs|ETF|ETF\n普通基金|Mutual funds|投資信託|일반 펀드\n基金净值|NAV|基準価額|순자산가치\n基金|Funds|投信|펀드\n国债|Bonds|国債|국채\n加密货币|Crypto|暗号資産|가상자산\n项|instruments|件|개\n夜间|Dark|夜間|다크\n日间|Light|昼間|라이트\n单词本|Vocabulary|単語帳|단어장\n关闭|Close|閉じる|닫기\n取消|Cancel|キャンセル|취소\n移除|Remove|削除|삭제\n保存到单词本|Save · 收藏单词|単語を保存|단어 저장\n填写中文释义|Add a definition|意味を入力|뜻 입력\n中文释义|Definition|意味|뜻\n可编辑释义|Edit definition|意味を編集|뜻 편집\n本地词库未收录，可手动添加释义。|Add your own definition.|意味を入力してください。|직접 뜻을 입력하세요.\n本轮完成|Review complete|復習完了|복습 완료\n已复习|Reviewed|復習済み|복습 완료\n个单词|words|語|개\n返回单词本|Back to words|単語帳へ|단어장으로\n先回忆中文释义|Recall the meaning|意味を思い出しましょう|뜻을 떠올려 보세요\n查看答案|Reveal|答えを見る|정답 보기\n下一张|Next|次へ|다음\n点击词条可编辑或移除。|Select a word to edit or remove.|単語を選んで編集・削除。|단어를 눌러 편집 또는 삭제하세요.\n点击新闻中的英文单词开始收藏。|Tap English words in the news to save them.|記事の英単語をタップして保存。|기사에서 영어 단어를 눌러 저장하세요.\n开始复习|Review|復習する|복습 시작\n全部来源|All sources|全メディア|전체 출처\n新闻来源|Source|配信元|출처\n搜索新闻|Search news|ニュース検索|뉴스 검색\n搜索标题或正文|Search headlines or text|見出し・本文を検索|제목 및 본문 검색\n我的收藏|Bookmarks|お気に入り|북마크\n已收藏|Saved|保存済み|저장됨\n收藏|Save|保存|저장\n阅读原文|Read source|原文へ|원문 보기\n暂无匹配资讯|No matching stories|該当記事なし|검색 결과 없음\n条资讯|stories|件|건\n共 |Total |全 |총 \n点击英文单词查看释义，加入单词本。|Tap English words to add them to your vocabulary.|英単語をタップして単語帳に追加。|영어 단어를 눌러 단어장에 추가하세요.\n仅供学习和信息参考，不构成投资建议。|For education only. Not investment advice.|学習用です。投資助言ではありません。|학습용 정보이며 투자 조언이 아닙니다.\n全球财经|Business|経済|경제\n市场资讯|Markets|市場|시장\n全部行情|Markets|市場一覧|전체 시세\n技术指标|Indicators|テクニカル指標|기술 지표\n相关双语简报 · 原文链接|Related stories|関連記事|관련 기사\n本期简报暂无直接匹配的新闻。|No matches in this edition.|今回の関連記事はありません。|이번 호에 관련 기사가 없습니다.\n同类行情|Similar assets|同じ種類の銘柄|관련 종목\n暂无可显示的行情|No quotes|表示なし|시세 없음\n数据说明|About the data|データについて|데이터 안내\n行情可能延迟。图中为各周期收盘值，区间高低按图中点位统计。国债以收益率展示，日变动以基点计。仅供学习参考。|Delayed data. Range uses plotted closes. Bond yields change in basis points. Educational use only.|遅延あり。高安は終値から算出。国債は利回りと前日比（bp）。学習用。|지연 가능. 종가 기준 범위이며 국채는 수익률과 일간 변동(bp)을 표시합니다. 학습용입니다.\n近一月走势 · 国债显示收益率和日变动基点，其余显示日涨跌幅 · 行情可能延迟|1 month · Daily changes in %, bond yields in bp · Delayed|過去1カ月・前日比（債券はbp）・遅延あり|최근 1개월 · 일일 변동률(국채는 bp) · 지연 가능\n简报生成于|Generated|作成|생성\n北京时间|UTC+8|UTC+8|UTC+8\n按北京时间每 4 小时取最后一条小时收盘值。|Last hourly close in each 4h window. |4時間ごとの最終時間足終値。|4시간 구간의 마지막 시간봉 종가.\n普通基金仅提供每日净值。|Daily NAV only. |日次基準価額のみ。|일별 순자산가치만 제공.\n北京时间 · 数据点时间来自行情源，休市空档已压缩，末点可能未收盘。快照生成于|UTC+8 · Trading gaps compressed. Last bar may be open. Snapshot |UTC+8・休場時間を省略。最新足は未確定の場合あり。作成 |UTC+8 · 휴장 구간 생략. 마지막 봉은 미확정일 수 있습니다. 생성\n日线快照|Daily snapshot|日足データ|일봉 스냅샷\n日变动|Daily change|前日比|일간 변동\n近一月日线收盘范围|1-month closing range|1カ月終値範囲|1개월 종가 범위\n15分钟|15m|15分|15분\n1小时|1h|1時間|1시간\n4小时|4h|4時間|4시간\n日线|Daily|日足|일봉\n区间低|Low|安値|저가\n高|High|高値|고가\n个点|points|点|포인트\n最新值低于均线|Below MA|平均線以下|이평선 미만\n最新值高于均线|Above MA|平均線以上|이평선 초과\n与均线持平|At MA|平均線と同値|이평선과 동일\n高位区间|Upper|高水準|높음\n低位区间|Lower|低水準|낮음\n中间区间|Middle|中間|중간\n图末端数据计算 · 均线及相对强弱指标仅供参考| · MA and RSI for reference only|・移動平均とRSIは参考値| · 이동평균 및 RSI는 참고용\n按|Based on |基準 |기준 \n基点|bp|bp|bp\n美元/人民币|Dollar/Yuan|米ドル/人民元|달러/위안\n美元/港元|Dollar/HK dollar|米ドル/香港ドル|달러/홍콩달러\n欧元/美元|Euro/Dollar|ユーロ/米ドル|유로/달러\n美元/日元|Dollar/Yen|米ドル/円|달러/엔\n英镑/美元|Pound/Dollar|英ポンド/米ドル|파운드/달러\n澳元/美元|Aussie/Dollar|豪ドル/米ドル|호주달러/달러\n美元/瑞郎|Dollar/Franc|米ドル/スイスフラン|달러/스위스프랑\n美元/加元|Dollar/Canadian dollar|米ドル/カナダドル|달러/캐나다달러\n美元/韩元|Dollar/Won|米ドル/韓国ウォン|달러/원\n先锋标普500指数基金|Vanguard 500 Index|バンガード500指数|뱅가드 500 지수\n先锋美国全市场基金|Vanguard Total Stock Market|バンガード全米株式|뱅가드 미국 전체 주식\n富达500指数基金|Fidelity 500 Index|フィデリティ500指数|피델리티 500 지수\n先锋美国债券总市场基金|Vanguard Total Bond Market|バンガード米国総合債券|뱅가드 미국 종합채권\n先锋房地产指数基金|Vanguard Real Estate|バンガード不動産|뱅가드 부동산\n美国5年期国债收益率|US 5Y yield|米5年債利回り|미국 5년물 금리\n美国10年期国债收益率|US 10Y yield|米10年債利回り|미국 10년물 금리\n美国30年期国债收益率|US 30Y yield|米30年債利回り|미국 30년물 금리\n上证指数|Shanghai Composite|上海総合指数|상하이 종합\n深证成指|Shenzhen Component|深圳成分指数|선전 성분\n恒生指数|Hang Seng|ハンセン指数|항셍\n恒生国企指数|Hang Seng China Enterprises|香港H株指数|항셍 중국기업\n标普|S&P|S&P|S&P\n纳斯达克综合|Nasdaq Composite|ナスダック総合|나스닥 종합\n道琼斯工业|Dow Jones Industrial|NYダウ|다우존스 산업\n日经|Nikkei|日経|닛케이\n韩国综合指数|KOSPI|韓国総合株価指数|코스피\n科斯达克|KOSDAQ|コスダック|코스닥\n英国富时|FTSE|英国FTSE|영국 FTSE\n德国|Germany|ドイツ|독일\n法国|France|フランス|프랑스\n比特币|Bitcoin|ビットコイン|비트코인\n以太坊|Ether|イーサ|이더리움\n黄金|Gold|金|금\n原油|Crude oil|原油|원유\n白银|Silver|銀|은\n贵州茅台|Kweichow Moutai|貴州茅台酒|귀주모태주\n宁德时代|CATL|CATL|CATL\n腾讯控股|Tencent|テンセント|텐센트\n阿里巴巴|Alibaba|アリババ|알리바바\n苹果|Apple|アップル|애플\n英伟达|Nvidia|エヌビディア|엔비디아\n微软|Microsoft|マイクロソフト|마이크로소프트\n特斯拉|Tesla|テスラ|테슬라\n丰田汽车|Toyota|トヨタ自動車|도요타자동차\n三星电子|Samsung Electronics|サムスン電子|삼성전자\n华泰柏瑞沪深300|Huatai-PB CSI 300|華泰柏瑞 CSI 300|화타이 CSI 300\n华夏上证50|ChinaAMC SSE 50|華夏 SSE 50|화샤 SSE 50\n盈富基金|Tracker Fund of Hong Kong|香港トラッカー|홍콩 트래커\n先锋标普500|Vanguard S&P 500|バンガード S&P 500|뱅가드 S&P 500\n景顺纳指100|Invesco Nasdaq 100|インベスコ Nasdaq 100|인베스코 나스닥 100\n先锋全球股票|Vanguard Total World|バンガード全世界株式|뱅가드 전세계 주식\n野村|Nomura|野村|노무라\n走势图，可用左右键查看价格|Chart, use arrow keys|矢印キーで価格を表示|화살표로 가격 확인\n走势图|Chart|チャート|차트\n行情分类|Asset classes|資産分類|자산 분류\n暂无报价|Unavailable|データなし|데이터 없음\n历史缓存|Cached|保存データ|저장된 데이터\n美式发音|US · 美式发音|米国発音|미국식 발음\n暂无录音，请查阅词典|Audio unavailable · Check dictionary|音声なし・辞書を参照|녹음 없음 · 사전 참고\n更新收藏|Update|更新|업데이트\n本句释义 · 中文|In context · 本句释义|文中の意味・中国語|문맥상 의미 · 중국어\n参考释义 · 中文|Gloss · 中文释义|意味・中国語|참고 뜻 · 중국어\n美式英语|US English · 美式英语|アメリカ英語|미국 영어\n英式英语|UK English · 英式英语|イギリス英語|영국 영어\n英式发音|UK · 英式发音|英国発音|영국식 발음\n朗读原句|Sentence · 朗读原句|例文を読む|문장 읽기\n朗读整段|Read paragraph|段落を読む|문단 읽기\n朗读选区|Read selection|選択部分を読む|선택 영역 읽기\n停止|Stop|停止|정지\n选中英文即可朗读，点词可听原句|Select text to listen or tap a word for its sentence|英文を選択して読み上げ、単語をタップして例文を再生|영문 선택 시 읽기, 단어를 누르면 문장 재생\n无法朗读，请检查设备英语语音包|Check English voices on your device|英語音声を確認してください|기기 영어 음성을 확인하세요\n浏览器不支持朗读|Speech unavailable|読み上げ非対応|음성 미지원\n已改用可用语音|Available voice used|代替音声を使用|대체 음성 사용\n";
 const storyData={
   "Tobacco giant Imperial Brands set to leave UK stock market in £30bn takeover": {
     "ja": "英ペリアル、買収で上場廃止へ\n300億ポンドの買収により、ダビドフなどを持つ同社はFTSE100から外れる見通し。",
@@ -1928,7 +1937,7 @@ function localize(text){
 const original=new WeakMap();
 function translateNode(node){
  const parent=node.parentElement;
- if(!parent||parent.closest('script,style,.zh,[lang="en"]:is(h2,p),#language,#reading,#list,#gloss,#sentence'))return;
+ if(!parent||parent.closest('script,style,.zh,[lang="en"]:is(h2,p),#language,#reading,#list,#gloss,#sentence,.translateStory,#wordTranslation'))return;
  if(node.nodeType===3){
   const entry=original.get(node);
   const source=entry&&node.data===entry.result?entry.source:node.data;
@@ -1958,9 +1967,9 @@ const editions=[...document.querySelectorAll('article')].map(card=>{
 });
 function renderReading(){
  const lang=ui.value;
- const modes={zh:['仅简体中文','中英对照','英文原文'],ja:['日本語のみ','日英対訳','英語原文'],ko:['한국어만','한영 대조','영어 원문'],en:['English','English + 中文','English only']};
- if(lang==='en'&&reading.value==='original')reading.value='single';
- Array.from(reading.options).forEach((o,i)=>{o.textContent=modes[lang][i];o.hidden=lang==='en'&&i===2});
+ const modes={zh:['仅简体中文','中英对照','英文原文'],ja:['日本語のみ','日英対訳','英語原文'],ko:['한국어만','한영 대조','영어 원문'],en:['English · 英文原文','English + 中文 · 中英对照','仅简体中文']};
+
+ Array.from(reading.options).forEach((o,i)=>{o.textContent=modes[lang][i];o.hidden=false});
  const cn=lang==='zh';
  const sources=text=>cn?text.replace('BBC','英国广播公司').replace('MarketWatch','市场观察').replace('Cointelegraph','币电报'):text;
  for(const opt of el('source').options){
@@ -1968,7 +1977,7 @@ function renderReading(){
  }
  document.querySelector('header small').textContent=cn?'智能财经助手':'AI MARKET ASSISTANT';
  document.querySelector('.wrap > footer span').textContent=cn?'智能财经助手':'AI Market Assistant';
- const single=reading.value==='single'&&lang!=='en';
+ const single=lang==='en'?reading.value==='original':reading.value==='single';
  document.body.classList.toggle('single',single);
  for(const entry of editions){
   entry.card.querySelector('small').textContent=sources(entry.source);
@@ -1977,13 +1986,31 @@ function renderReading(){
   target.hidden=!single&&reading.value!=='dual';
   let copy=entry[target.lang]||({ja:'翻訳未掲載',ko:'번역 미제공',zh:'暂无中文译文，可切换到英文原文'})[target.lang];
   if(target.lang==='zh')copy=copy.replaceAll('Sberbank','俄罗斯联邦储蓄银行').replaceAll('Meta','脸书母公司').replaceAll('Blu','布鲁').replaceAll('Web3','第三代互联网').replaceAll('AI ','人工智能 ').replaceAll('俄罗斯最大银行 俄罗斯联邦储蓄银行','俄罗斯最大银行——俄罗斯联邦储蓄银行').replace(/([一-鿿]) +(?=[一-鿿])/g,'$1');
+  entry.card.dataset.chinese=target.lang==='zh'?copy:(entry.zh||'');
+  let toggle=entry.card.querySelector('.translateStory');
+  if(!toggle){
+   toggle=document.createElement('button');
+   toggle.className='translateStory';
+   target.id='translation-'+editions.indexOf(entry);
+   toggle.setAttribute('aria-controls',target.id);
+   target.before(toggle);
+  }
+  toggle.hidden=single||target.lang!=='zh'||!entry.zh;
+  function setTranslation(open){
+   target.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+   toggle.textContent=open?'收起译文 · Hide':'中文翻译 · Translate';
+   target.textContent=open?copy:'';
+  }
+  toggle.onclick=()=>setTranslation(target.hidden);
   target.replaceChildren();
   if(single){
    const [title,...lines]=copy.split('\n');
    const heading=document.createElement('h2'),body=document.createElement('p');
    heading.textContent=title;body.textContent=lines.join('\n');
    target.append(heading,body);
-  }else if(!target.hidden)target.textContent=copy;
+  }else if(!toggle.hidden)setTranslation(!target.hidden);
+  else if(!target.hidden)target.textContent=copy;
  }
  filter();
  if(document.body.classList.contains('detail'))renderRelated(activeCard);
