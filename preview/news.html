@@ -27,7 +27,7 @@ dialog .flex{justify-content:space-between}dialog h2{font-size:clamp(21px,4vw,28
 #byline,#stamp{color:#9daec0;font-size:13px}#label{margin-top:24px;border-top:1px solid #30383f;padding-top:20px}
 #bodyText{font-size:18px;line-height:1.85;margin:8px 0 28px}
 #origin{padding:9px 14px;background:#15362e;border-radius:8px}#bookmark{color:#79f7ce}
-</style>
+nav a,nav select{padding:9px 12px;color:#aeb8c6;background:transparent}nav select option{background:#15191e;color:white}@media(max-width:650px){nav a,nav select{padding:8px}}</style>
 <header><a href="./"><b><span class="mint">↗</span> <span id="brand">金融市场助手</span></b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
 <div class="flex"><h1></h1><button id="refresh"></button></div>
 <details><summary id="state"></summary><div id="health"></div></details>
@@ -69,10 +69,35 @@ if(['china','stocks','crypto','forex'].includes(topic))$('back').href='./?market
 const read=new Set(JSON.parse(localStorage.getItem('news.read')||'[]'))
 const stars=new Map(JSON.parse(localStorage.getItem('news.stars')||'[]'))
 function save(){localStorage.setItem('news.read',JSON.stringify([...read]));localStorage.setItem('news.stars',JSON.stringify([...stars]))}
-for(const [key,label] of Object.entries(topics)){
- const b=document.createElement('button');b.textContent=label;b.dataset.key=key
- b.onclick=()=>{topic=key;history.replaceState(null,'','?topic='+key);reset()};document.querySelector('nav').append(b)
+const nav=document.querySelector('nav')
+const extra=document.createElement('select')
+extra.setAttribute('aria-label',L('更多分类','More topics'))
+extra.add(new Option(L('更多','More'),''))
+for(const key of ['forex','policy'])extra.add(new Option(topics[key],key))
+function selectTopic(key){
+ topic=key
+ history.replaceState(null,'','?topic='+key)
+ reset()
 }
+for(const key of ['all','world','macro','stocks','crypto','china']){
+ const b=document.createElement('button')
+ b.textContent=topics[key];b.dataset.key=key
+ b.onclick=()=>selectTopic(key)
+ nav.append(b)
+}
+const calendar=document.createElement('a')
+calendar.href='https://rili.jin10.com/'
+calendar.target='_blank';calendar.rel='noopener noreferrer'
+calendar.textContent=L('财经日历 ↗','Economic calendar ↗')
+calendar.title=L('新窗口打开金十财经日历','Open Jin10 calendar in a new tab')
+extra.onchange=()=>selectTopic(extra.value||'all')
+nav.append(calendar,extra)
+function syncTopics(){
+ extra.value=['forex','policy'].includes(topic)?topic:''
+ extra.classList.toggle('active',!!extra.value)
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.key===topic))
+}
+syncTopics()
 for(const [k,v] of Object.entries({day:L('最近24小时','Last 24h'),week:L('最近7天','Last 7 days'),history:L('全部历史','History'),custom:L('自定义日期','Dates')}))$('period').add(new Option(v,k))
 function bj(t){return t?new Date(t*1000+28800000).toISOString().slice(0,16).replace('T',' '):L('暂无数据','N/A')}
 $('from').value=bj(Date.now()/1000-6*86400).slice(0,10)
@@ -83,7 +108,7 @@ $('saved').onclick=()=>{only=!only;$('period').value=only?'history':'day';reset(
 $('more').onclick=()=>{limit+=30;render()}
 const aliases={'比特币':'bitcoin|btc','以太坊':'ethereum|eth','索拉纳':'solana|sol','美联储':'federal reserve|fed|fomc','降息':'rate cut','通胀':'inflation|cpi','黄金':'gold','原油':'oil','英伟达':'nvidia|nvda','苹果':'apple|aapl','btc':'btc|bitcoin','eth':'eth|ethereum','sol':'sol|solana'}
 function render(){
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.key===topic))
+ syncTopics()
  $('saved').classList.toggle('active',only)
  const p=$('period').value,now=Date.now()/1000
  $('dates').hidden=p!=='custom'
