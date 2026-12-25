@@ -18,14 +18,21 @@ small,#grid span,footer{color:#a1afc0;font-size:13px}#range{margin-right:auto;fo
 article{padding:17px 0;border-top:1px solid #292e34;gap:20px}article div{flex:1;min-width:130px}article b{font-size:17px}time{font-size:16px;min-width:112px;font-variant-numeric:tabular-nums}
 article small{display:block;margin-top:4px}.gold{color:#ffc268}footer{padding-top:20px;border-top:1px solid #292e34;margin-top:20px}summary{cursor:pointer}label{cursor:pointer}input{accent-color:#64e7bb}
 @media(max-width:640px){body{font-size:14px}.panel{padding:10px}.row{gap:6px}header a:first-child{width:100%}h1{font-size:23px}button,select,input{padding:8px}#range{width:100%}article{gap:8px}article div{flex-basis:100%;order:3}time{margin-right:auto}#hero{padding:14px;gap:8px}#grid{gap:3px}}
+table{width:100%;max-width:500px;text-align:right;border-collapse:collapse;font-size:14px;background:#12191c;margin:10px 0;font-variant-numeric:tabular-nums}
+th,td{padding:7px;border-bottom:1px solid #273336}th{font-weight:400;color:#a1afc0}td:last-child{color:#76f6cb}th:first-child,td:first-child{text-align:left}
+article div a{font-size:13px;color:#a1afc0}#notice{border-left:3px solid #ffc268;background:#272115;color:#ffda94;padding:12px}
+#settings{margin:14px 0}#recent{margin-left:auto}
+@media(max-width:640px){article div{min-width:0}#recent{margin-left:0}table{font-size:13px}th,td{padding:5px}}
 </style>
 <header><a href="./"><i>↗</i> <span id="brand"></span></a><a id="back" href="news.html"></a><select id="lang" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
 <div class="row"><h1></h1><button id="week"></button><button id="month"></button><label><input type="checkbox" id="high"><span id="important"></span></label></div>
 <div id="hero"><div><small id="upcoming"></small><strong id="name"></strong><small id="when"></small></div><button id="timer"></button></div>
+<div class="row" id="settings"><label id="leadLabel" for="lead"></label><select id="lead"></select><button id="recent"></button></div>
+<small id="hint"></small><p id="notice" role="status" hidden></p>
 <section class="panel"><div class="row"><b id="range"></b><button id="prev">‹</button><button id="today"></button><button id="next">›</button><input type="date" id="date"></div><div id="grid"></div>
 <div style="margin-top:14px"><small id="legend"></small></div></section>
 <div class="row"><h3 id="heading" style="margin-right:auto"></h3><button id="whole"></button></div>
-<main></main>
+<small id="dataNote"></small><main></main>
 <footer><p id="note"></p><details><summary id="status"></summary><div id="sources"></div></details></footer>
 <script>
 const $=id=>document.getElementById(id),en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
@@ -40,9 +47,11 @@ $('lang').onchange=()=>{localStorage.setItem('market.language',$('lang').value);
 $('prev').ariaLabel=L('上一期','Previous');$('next').ariaLabel=L('下一期','Next');$('date').ariaLabel=L('选择日期','Choose date')
 const day=86400000,iso=t=>new Date(t).toISOString().slice(0,10),today=()=>iso(Date.now()+28800000)
 let focusDay=today(),monthly=false,single=false,events=[],db={},loaded=false
+</script><script src="indicators.js"></script><script>
 function shift(date,n){return iso(Date.parse(date)+day*n)}
 function allowed(){return events.filter(e=>!$('high').checked||e.key)}
 function tick(){
+ alertUpcoming()
  const n=allowed().find(e=>e.ms>Date.now())
  $('timer').hidden=!n
  $('name').textContent=n?n.title:loaded?L('暂无后续定时发布','No upcoming timed release'):L('加载中…','Loading…')
@@ -65,6 +74,7 @@ $('whole').onclick=()=>{single=false;draw()}
 $('high').onchange=draw
 for(const id of ['week','month'])$(id).onclick=()=>{monthly=id==='month';single=false;draw()}
 function draw(){
+ showRecent()
  tick()
  const date=new Date(focusDay),first=monthly?focusDay.slice(0,7)+'-01':shift(focusDay,-((date.getUTCDay()+6)%7))
  const count=monthly?new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate():7
@@ -94,7 +104,14 @@ function draw(){
   b.textContent=e.title;meta.textContent=(e.key?L('★ 重要','★ Key'):L('一般','Regular'))+' · '+labels[e.source]
   if(e.key)meta.className='gold'
   a.href=urls[e.source];a.target='_blank';a.rel='noopener noreferrer';a.className='accent';a.textContent=L('官方日程 ↗','Source ↗')
-  div.append(b,meta);article.append(t,div,a);box.append(article)
+  div.append(b,meta);attachMetrics(e,div);article.append(t,div,a)
+  if(e.ms>Date.now()){
+   const add=document.createElement('button')
+   add.textContent=L('加入日历','Add event')+' .ics'
+   add.onclick=()=>exportEvent(e)
+   article.append(add)
+  }
+  box.append(article)
  }
 }
 function merge(data){
@@ -102,7 +119,7 @@ function merge(data){
   const item=data[k]
   if(item?.events?.length&&item.updated>=(db[k]?.updated||0))db[k]=item
  }
- events=Object.entries(db).flatMap(([source,v])=>v.events.map(([at,zh,english,key])=>({at,date:at.slice(0,10),title:L(zh,english),key,source,ms:at.length>10?Date.parse(at.replace(' ','T')+':00+08:00'):0}))).sort((a,b)=>a.at.localeCompare(b.at))
+ events=Object.entries(db).flatMap(([source,v])=>v.events.map(([at,zh,english,key])=>({at,date:at.slice(0,10),original:english,title:L(zh,english),key,source,ms:at.length>10?Date.parse(at.replace(' ','T')+':00+08:00'):0}))).sort((a,b)=>a.at.localeCompare(b.at))
  $('sources').replaceChildren()
  for(const k of Object.keys(urls)){
   const p=document.createElement('p')
@@ -124,5 +141,15 @@ async function load(){
 }
 draw()
 fetch('schedule.json').then(r=>r.json()).then(merge).catch(()=>{})
-load();setInterval(load,3600000);setInterval(tick,1000)
+load();setInterval(load,3600000)
+let lastTick=Date.now()
+setInterval(()=>{
+ const now=Date.now()
+ if(events.some(e=>e.ms>lastTick&&e.ms<=now)){draw();refreshValues()}
+ else tick()
+ lastTick=now
+},1000)
+readValues('values.json').then(refreshValues)
+setInterval(refreshValues,600000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()})
 </script></html>
