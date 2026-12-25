@@ -157,7 +157,7 @@ function openMarket(i){
  document.documentElement.lang=en?'en':'zh-CN'
  $('#lang').value=en?'en':'zh'
  $('nav').innerHTML=tv.map((g,j)=>'<button aria-pressed="'+(j===m)+'" class="'+(j===m?'on':'')+'" onclick="openMarket('+j+')">'+g[+en]+'</button>').join('')
- $('#search').value='';$('#search').placeholder=m===2?L('搜币种、美股、黄金、原油','OKX spot / perpetuals'):m<2?L("搜个股 · 自动前往同花顺","Search → Tonghuashun"):L('搜索名称或代码','Search markets')
+ $('#search').value='';$('#search').placeholder=m===2?L('搜交易所、币种、美股或商品','OKX spot / perpetuals'):m<2?L("搜个股 · 自动前往同花顺","Search → Tonghuashun"):L('搜索名称或代码','Search markets')
  $('.line h2').textContent=tv[m][+en]+' · '+L('新闻资讯','Market news')
  $('#refresh').textContent=L('↻ 刷新资讯','↻ Refresh')
  $('#stories').textContent=$('#status').textContent=L('正在加载…','Loading…')
@@ -193,6 +193,21 @@ function marketLink(s,mobile=matchMedia('(max-width: 760px), (pointer: coarse)')
  return (mobile?'https://m.10jqka.com.cn/stockpage/hs_':'https://stockpage.10jqka.com.cn/')+s.slice(0,6)+'/'
 }
 function okxResults(catalog,key){
+ const alias=key.replace(/\s+/g,'').replace(/(?:交易所|官网|平台币|币|现货|永续合约|合约|exchange)$/,'')
+ const binance=['币安','幣安','binance','bnb'].includes(alias)
+ if(binance||['欧易','歐易','okx','okex','okb'].includes(alias)){
+  const brand=binance?L('币安 Binance','Binance'):L('欧易 OKX','OKX')
+  const base=binance?'https://www.binance.com/'+L('zh-CN','en'):'https://www.okx.com'+L('/zh-hans','')
+  const link=(name,label,path)=>{
+   const a=document.createElement('a'),tag=document.createElement('span')
+   a.href=base+path;a.rel='noopener noreferrer';a.target='_blank'
+   a.textContent=name;tag.textContent=label+' ↗';a.append(tag);$('#hits').append(a)
+  }
+  link(brand,L('交易所官网','Official site'),'/')
+  if(!key.endsWith('合约'))link(binance?'BNB/USDT':'OKB/USDT',L('现货','Spot'),binance?'/trade/BNB_USDT?type=spot':'/trade-spot/okb-usdt')
+  if(!key.endsWith('现货'))link(binance?'BNB/USDT':'OKB/USDT',L('永续合约','Perpetual'),binance?'/futures/BNBUSDT':'/trade-swap/okb-usdt-swap')
+  return
+ }
  const term=key.replace(/[-/ ]?usdt(?:-swap)?$/,'').replace(/(?:永续合约|合约|现货)$/,'').trim()||key
  const entries=Object.entries(catalog).map(([code,item])=>{
   const names=[code,item.spot,...item.names].filter(Boolean).map(x=>x.toLowerCase())
