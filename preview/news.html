@@ -40,7 +40,7 @@ dialog .flex{justify-content:space-between}dialog h2{font-size:clamp(21px,4vw,28
 <div class="flex"><button id="close" autofocus></button><button id="bookmark"></button></div>
 <h2 id="headline"></h2><div id="byline"></div><div class="mint" id="label"></div>
 <p id="bodyText"></p><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
-<script>
+<script src="topics.js"></script><script>
 const $=id=>document.getElementById(id), en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
 const local=['localhost','127.0.0.1'].includes(location.hostname)
 document.documentElement.lang=en?'en':'zh-CN'
@@ -58,14 +58,17 @@ for(const [name,host] of Object.entries(sites)){
  const a=document.createElement('a');a.href='https://'+host;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+' ↗';$('links').append(a)
 }
 for(const [key,label] of [['',L('全部语言','All languages')],['zh',L('中文原文','Chinese')],['en',L('英文原文','English')]])$('edition').add(new Option(label,key))
-const topics={all:L('全部','All'),macro:L('宏观经济','Economy'),crypto:L('加密货币','Crypto'),china:L('A股','A-shares'),policy:L('监管政策','Policy'),stocks:L('美股','US stocks'),world:L('全球商业','Business')}
+const topics={all:L('全部','All'),macro:L('宏观经济','Economy'),crypto:L('加密货币','Crypto'),china:L('A股','A-shares'),forex:L('外汇','Forex'),policy:L('监管政策','Policy'),stocks:L('美股','US stocks'),world:L('全球商业','Business')}
 let topic='all',limit=30,only=false,data=null,offline=false
+const requested=new URLSearchParams(location.search).get('topic')
+if(Object.hasOwn(topics,requested))topic=requested
+if(['china','stocks','crypto','forex'].includes(topic))$('back').href='./?market='+(topic==='stocks'?'us':topic)
 const read=new Set(JSON.parse(localStorage.getItem('news.read')||'[]'))
 const stars=new Map(JSON.parse(localStorage.getItem('news.stars')||'[]'))
 function save(){localStorage.setItem('news.read',JSON.stringify([...read]));localStorage.setItem('news.stars',JSON.stringify([...stars]))}
 for(const [key,label] of Object.entries(topics)){
  const b=document.createElement('button');b.textContent=label;b.dataset.key=key
- b.onclick=()=>{topic=key;reset()};document.querySelector('nav').append(b)
+ b.onclick=()=>{topic=key;history.replaceState(null,'','?topic='+key);reset()};document.querySelector('nav').append(b)
 }
 for(const [k,v] of Object.entries({day:L('最近24小时','Last 24h'),week:L('最近7天','Last 7 days'),history:L('全部历史','History'),custom:L('自定义日期','Dates')}))$('period').add(new Option(v,k))
 function bj(t){return t?new Date(t*1000+28800000).toISOString().slice(0,16).replace('T',' '):L('暂无数据','N/A')}
@@ -85,7 +88,7 @@ function render(){
  const end=p==='custom'?Date.parse($('to').value+'T00:00:00+08:00')/1000+86400:now+1
  const q=$('q').value.trim().toLowerCase(),terms=Object.hasOwn(aliases,q)?[q,...aliases[q].split('|')]:[q]
  const list=(only?[...stars.values()].map(x=>data?.items.find(i=>i.id===x.id)||x).sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
- (!$('edition').value||$('edition').value===(/[一-鿿]/.test(r.title)?'zh':'en'))&&(!$('withText').classList.contains('active')||r.excerpt)&&r.published>=start&&r.published<end&&r.published<=now&&(topic==='all'||r.topic===topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source).toLowerCase().includes(t)))
+ (!$('edition').value||$('edition').value===(/[一-鿿]/.test(r.title)?'zh':'en'))&&(!$('withText').classList.contains('active')||r.excerpt)&&r.published>=start&&r.published<end&&r.published<=now&&matchesTopic(r,topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source).toLowerCase().includes(t)))
  $('count').textContent=L('北京时间 · ','Beijing time · ')+list.length+L(' 条',' results')+(local?'':L(' · 在线历史最多30天',' · Up to 30 days online'))
  const box=document.querySelector('main');box.replaceChildren()
  if(!list.length)box.textContent=L('当前条件下暂无新闻，可调整日期或筛选条件。','No matches. Try another date or filter.')
