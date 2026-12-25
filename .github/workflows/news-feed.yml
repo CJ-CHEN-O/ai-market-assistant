@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['news/**', '.github/workflows/news-feed.yml']
+    paths: ['news/*.py', 'news/sources.json', '.github/workflows/news-feed.yml']
 permissions:
   contents: write
 concurrency: public-news
