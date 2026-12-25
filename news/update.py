@@ -32,9 +32,21 @@ def update(public=None):
         store(db, old.get('items', []))
     sources = json.loads((BASE/'sources.json').read_text())
     entries = [(n, cfg, now, old.get('sources', {}).get(n, {})) for n,cfg in sources.items()]
+    # Stagger requests to the shared news aggregator, including concurrent workers.
+    import threading
+    gate = threading.Lock()
+    next_request = 0
+    def paced(entry):
+        nonlocal next_request
+        if entry[1][0].startswith('https://news.google.com/'):
+            with gate:
+                time.sleep(max(0, next_request - time.monotonic()))
+                next_request = time.monotonic() + 5
+        return fetch(entry)
+
     status = {}
     with ThreadPoolExecutor(4) as pool, db:
-        for name, rows, info in pool.map(fetch, entries):
+        for name, rows, info in pool.map(paced, entries):
             store(db, rows)
             info['via'] = 'Google News' if sources[name][0].startswith('https://news.google.com/') else 'RSS'
             info['latest'] = max((r['published'] for r in rows), default=old.get('sources', {}).get(name, {}).get('latest'))
