@@ -1,0 +1,121 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全球财经资讯 · Market Assistant</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:0 4% 5rem;max-width:1200px;background:#090a0c;color:#f4f5f7;font:15px/1.55 system-ui}
+header,.flex,article,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid #303237}
+b{font-size:clamp(20px,3vw,26px)}header a{margin-right:auto}
+a{color:inherit;text-decoration:none}a:hover,summary,.mint,button:hover{color:#64e7bb}
+button,select,input{font:inherit;color:inherit;background:#1c1e23;border:none;border-radius:8px;padding:9px 13px;max-width:100%;color-scheme:dark}
+button,summary,select{cursor:pointer}
+h1{font-size:clamp(23px,3vw,32px);margin:22px auto 12px 0}
+nav{gap:8px;margin:18px 0}nav button{background:none;color:#aeb8c6}
+.active{background:#15362e;color:#79f7ce}
+#q{flex:1;min-width:180px}details{font-size:14px;color:#abb7c6}
+#health{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:7px;padding-top:12px}
+.warn{color:#ffc679}#count,small,time{color:#9daec0;font-size:13px}
+article{border-top:1px solid #262b32;padding:17px 0;align-items:flex-start}
+article div{flex:1;min-width:0;overflow-wrap:anywhere}article a{font-size:17px;font-weight:550}
+article small{display:block;margin-top:6px}article button{background:none;padding:2px;font-size:23px;color:#9eabbc}
+time{font-variant-numeric:tabular-nums;width:85px;padding-top:4px}
+.read{color:#909ba9}#more{width:100%}#dates{padding-top:10px}
+@media(max-width:650px){time{width:100%;padding:0}article{gap:5px}nav{gap:3px}button,select{padding:8px}header{gap:8px}header a{width:100%}article a{font-size:16px}}
+</style>
+<header><a href="./"><b><span class="mint">↗</span> Market Assistant</b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
+<div class="flex"><h1></h1><button id="refresh"></button></div>
+<details><summary id="state"></summary><div id="health"></div></details>
+<nav></nav>
+<div class="flex"><input id="q" type="search"><select id="period"></select><select id="source"></select><button id="saved"></button></div>
+<div id="dates" hidden><input id="from" type="date"> — <input id="to" type="date"></div>
+<p id="count"></p><main></main><button id="more" hidden></button>
+<script>
+const $=id=>document.getElementById(id), en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
+const local=['localhost','127.0.0.1'].includes(location.hostname)
+document.documentElement.lang=en?'en':'zh-CN'
+$('language').value=en?'en':'zh'
+$('language').onchange=()=>{localStorage.setItem('market.language',$('language').value);location.reload()}
+$('back').textContent=L('← 返回行情','← Markets')
+document.querySelector('h1').textContent=L('全球财经资讯','Global financial news')
+$('refresh').textContent=L('↻ 刷新','↻ Refresh')
+$('saved').textContent=L('☆ 我的收藏','☆ Saved')
+$('more').textContent=L('加载更多','Show more')
+$('q').placeholder=L('搜索英文标题、来源或代码','Search titles, sources or symbols')
+const topics={all:L('全部','All'),macro:L('宏观经济','Economy'),crypto:L('加密货币','Crypto'),policy:L('监管政策','Policy'),stocks:L('美股','US stocks'),world:L('全球商业','Business')}
+let topic='all',limit=30,only=false,data=null,offline=false
+const read=new Set(JSON.parse(localStorage.getItem('news.read')||'[]'))
+const stars=new Map(JSON.parse(localStorage.getItem('news.stars')||'[]'))
+function save(){localStorage.setItem('news.read',JSON.stringify([...read]));localStorage.setItem('news.stars',JSON.stringify([...stars]))}
+for(const [key,label] of Object.entries(topics)){
+ const b=document.createElement('button');b.textContent=label;b.dataset.key=key
+ b.onclick=()=>{topic=key;reset()};document.querySelector('nav').append(b)
+}
+for(const [k,v] of Object.entries({day:L('最近24小时','Last 24h'),week:L('最近7天','Last 7 days'),history:L('全部历史','History'),custom:L('自定义日期','Dates')}))$('period').add(new Option(v,k))
+function bj(t){return t?new Date(t*1000+28800000).toISOString().slice(0,16).replace('T',' '):L('暂无数据','N/A')}
+$('from').value=bj(Date.now()/1000-6*86400).slice(0,10)
+$('to').value=bj(Date.now()/1000).slice(0,10)
+function reset(){limit=30;render()}
+for(const id of ['period','source','from','to','q'])$(id).oninput=reset
+$('saved').onclick=()=>{only=!only;$('period').value=only?'history':'day';reset()}
+$('more').onclick=()=>{limit+=30;render()}
+const aliases={'比特币':'bitcoin|btc','以太坊':'ethereum|eth','索拉纳':'solana|sol','美联储':'federal reserve|fed|fomc','降息':'rate cut','通胀':'inflation|cpi','黄金':'gold','原油':'oil','英伟达':'nvidia|nvda','苹果':'apple|aapl','btc':'btc|bitcoin','eth':'eth|ethereum','sol':'sol|solana'}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.key===topic))
+ $('saved').classList.toggle('active',only)
+ const p=$('period').value,now=Date.now()/1000
+ $('dates').hidden=p!=='custom'
+ const start=p==='day'?now-86400:p==='week'?now-604800:p==='custom'?Date.parse($('from').value+'T00:00:00+08:00')/1000:0
+ const end=p==='custom'?Date.parse($('to').value+'T00:00:00+08:00')/1000+86400:now+1
+ const q=$('q').value.trim().toLowerCase(),terms=Object.hasOwn(aliases,q)?aliases[q].split('|'):[q]
+ const list=(only?[...stars.values()].sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
+ r.published>=start&&r.published<end&&r.published<=now&&(topic==='all'||r.topic===topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source).toLowerCase().includes(t)))
+ $('count').textContent=L('北京时间 · 英文原文 · ','Beijing time · English originals · ')+list.length+L(' 条',' results')+(local?'':L(' · 在线历史最多30天',' · Up to 30 days online'))
+ const box=document.querySelector('main');box.replaceChildren()
+ if(!list.length)box.textContent=L('当前条件下暂无新闻，可调整日期或筛选条件。','No matches. Try another date or filter.')
+ for(const r of list.slice(0,limit)){
+ if(!r.link.startsWith('https://'))continue
+ const [article,time,div,a,meta,star]=['article','time','div','a','small','button'].map(tag=>document.createElement(tag))
+ time.textContent=bj(r.published).slice(5);time.title=bj(r.published)
+ a.textContent=r.title+' ↗';a.href=r.link;a.target='_blank';a.rel='noopener noreferrer'
+ if(read.has(r.id))a.className='read'
+ a.onclick=()=>{read.add(r.id);a.className='read';save()}
+ meta.textContent=r.source+'  ·  '+topics[r.topic];meta.title=L('采集于 ','Collected ')+bj(r.collected)
+ star.textContent=stars.has(r.id)?'★':'☆';star.classList.toggle('mint',stars.has(r.id))
+ star.title=L('切换收藏','Toggle saved')
+ star.onclick=()=>{if(stars.has(r.id))stars.delete(r.id);else stars.set(r.id,r);save();render()}
+ div.append(a,meta);article.append(time,div,star);box.append(article)
+ }
+ $('more').hidden=list.length<=limit
+}
+async function refresh(){
+ if($('refresh').disabled)return
+ $('refresh').disabled=true
+ try{
+ const url=local?'data/news.json':'https://raw.githubusercontent.com/CJ-CHEN-O/ai-market-assistant/news-data/news.json'
+ const res=await fetch(url+'?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ const next=await res.json()
+ if(!next.items||!next.sources||next.checked<(data?.checked||0))throw Error()
+ data=next;offline=false
+ try{localStorage.setItem('news.cache',JSON.stringify(data))}catch{}
+ }catch{offline=true;data??=JSON.parse(localStorage.getItem('news.cache')||'null')}
+ finally{$('refresh').disabled=false}
+ if(!data){$('state').textContent=L('无法连接，请重试','Offline. Try again.');render();return}
+ const entries=Object.entries(data.sources),ok=entries.filter(([,v])=>!v.error).length
+ const stale=offline||!ok||Date.now()/1000-data.checked>1800
+ $('state').classList.toggle('warn',stale)
+ $('state').textContent=(stale?L('缓存可能过期 · ','Possibly stale · '):'')+L('来源状态 ','Sources ')+ok+'/'+entries.length+L(' · 上次检查 ',' · Checked ')+bj(data.checked)+' UTC+8'
+ const src=$('source'),previous=src.value;src.replaceChildren(new Option(L('全部来源','All sources'),''))
+ $('health').replaceChildren()
+ for(const [name,v] of entries){
+ src.add(new Option(name,name))
+ const d=document.createElement('div');d.textContent=name+' · '+bj(v.success)+(v.error?' · '+v.error:' ✓')
+ if(v.error)d.className='warn';$('health').append(d)
+ }
+ src.value=previous;render()
+}
+$('refresh').onclick=refresh
+$('state').textContent=L('正在加载…','Loading…')
+refresh();setInterval(()=>{if(!document.hidden)refresh()},600000)
+document.onvisibilitychange=()=>{if(!document.hidden)refresh()}
+</script></html>

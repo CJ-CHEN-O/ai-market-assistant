@@ -13,7 +13,7 @@ button,input,select{color:inherit;background:#1c1e23;border:0;font:inherit;borde
 #converter{background:#10191a;border:1px solid #28423e;border-radius:16px;padding:clamp(15px,3vw,30px);margin:24px 0}#fxTitle{margin-top:0}.fxGrid{display:grid;grid-template-columns:1fr 1.4fr auto 1.4fr;gap:12px;align-items:end}.fxGrid label{display:grid;gap:7px;min-width:0;color:#bac9c9;font-size:14px}.fxGrid select,.fxGrid input,#swapFX{width:100%;min-width:0;height:46px;font-size:16px;background:#1e2b2c;color:white}#swapFX,#jumpFX{color:#64e7bb;background:#16302c}#resultFX{display:block;color:#84efcc;font-size:clamp(23px,3vw,34px);font-weight:600;margin:20px 0 4px;overflow-wrap:anywhere}#rateFX{margin-bottom:10px}#converter small{line-height:1.7}@media(max-width:820px){.fxGrid{grid-template-columns:1fr}#swapFX{justify-self:center;width:46px;transform:rotate(90deg)}}
 #hits a{flex-wrap:wrap;gap:6px 12px}#hits span{white-space:nowrap}.commodity{display:flex;align-items:stretch;gap:6px;margin-bottom:8px}#hits .commodity a{flex:1;margin:0;padding:10px}#hits .commodity button{margin:0;color:#6ee8c0;white-space:nowrap}</style>
 <header><b><svg width="32" height="26" viewBox="0 0 32 26"><path d="M1 21L10 9L17 16L29 3M19 3H29V13" fill="none" stroke="#64e7bb" stroke-width="3"/></svg>Market Assistant</b><select id="palette" aria-label="涨跌配色 / Colors"><option value="green"></option><option value="red"></option></select><select id="lang" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
-<small id="auto" style="color:#9aaabd;padding:10px 0"></small><nav></nav><div class="controls"><span id="filters"></span><button id="jumpFX" hidden></button><input type="search" id="search"></div>
+<small id="auto" style="color:#9aaabd;padding:10px 0"></small><nav style="flex-wrap:wrap;row-gap:0"></nav><div class="controls"><span id="filters"></span><button id="jumpFX" hidden></button><input type="search" id="search"></div>
 <div id="hits"></div><section id="chart"></section>
 <div class="scroll"><table><thead></thead><tbody></tbody></table></div><div id="status"></div><div id="backup"></div>
 <section id="converter" hidden><h2 id="fxTitle"></h2><div class="fxGrid">
@@ -211,6 +211,8 @@ function openMarket(i){
  document.documentElement.lang=en?'en':'zh-CN'
  $('#lang').value=en?'en':'zh'
  $('nav').innerHTML=tv.map((g,j)=>'<button aria-pressed="'+(j===m)+'" class="'+(j===m?'on':'')+'" onclick="openMarket('+j+')">'+g[+en]+'</button>').join('')
+ $('nav').insertAdjacentHTML('beforeend','<button id="toNews">'+L('新闻资讯','News')+'</button>')
+ $('#toNews').onclick=()=>location.href='news.html'
  $('#search').value='';$('#search').placeholder=m===2?L('搜交易所、币种、美股或商品','OKX spot / perpetuals'):m<2?L("搜个股 · 自动前往同花顺","Search → Tonghuashun"):L('搜索名称或代码','Search markets')
  $('.line h2').textContent=tv[m][+en]+' · '+L('新闻资讯','Market news')
  $('#refresh').textContent=L('↻ 刷新资讯','↻ Refresh')
