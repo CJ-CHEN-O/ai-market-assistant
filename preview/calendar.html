@@ -1,0 +1,128 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>财经日历 · 金融市场助手</title>
+<style>
+*{box-sizing:border-box}body{background:#090a0c;color:#f3f6f8;font:15px/1.55 system-ui;margin:auto;padding:0 4% 60px;max-width:1160px;color-scheme:dark}
+header,.row,article{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:20px 0;border-bottom:1px solid #303237}a{color:inherit;text-decoration:none}header a:first-child{font-size:22px;font-weight:700;margin-right:auto}a:hover,i,#timer,summary,.accent{color:#64e7bb}
+h1{font-size:28px;margin:24px auto 20px 0}button,select,input{padding:9px 13px;border:none;border-radius:9px;color:inherit;background:#1c1f24;font:inherit;cursor:pointer;max-width:100%}
+button:hover{background:#29363a}button.on{background:#15382f;color:#76f6cb}
+#hero{background:linear-gradient(115deg,#102822,#12181c);border:1px solid #214339;border-radius:16px;padding:20px;display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+#hero strong{display:block;font-size:20px;margin:5px 0}#timer{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.panel{background:#101215;border:1px solid #262a30;border-radius:16px;padding:17px;margin:18px 0}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin-top:16px}
+#grid button{background:transparent;min-width:0;padding:6px 0;font-size:17px;font-weight:600}
+#grid button:hover{background:#202a2c}#grid .chosen{background:#64e7bb;color:#08231d}
+#grid .today{box-shadow:inset 0 0 0 1px #58d9ad}
+em{display:block;height:6px;width:6px;margin:4px auto 0;border-radius:50%}
+.has{background:#79a9da}.major{background:#ffc268}.chosen em:not(.empty){background:#14352c}
+small,#grid span,footer{color:#a1afc0;font-size:13px}#range{margin-right:auto;font-size:17px}
+article{padding:17px 0;border-top:1px solid #292e34;gap:20px}article div{flex:1;min-width:130px}article b{font-size:17px}time{font-size:16px;min-width:112px;font-variant-numeric:tabular-nums}
+article small{display:block;margin-top:4px}.gold{color:#ffc268}footer{padding-top:20px;border-top:1px solid #292e34;margin-top:20px}summary{cursor:pointer}label{cursor:pointer}input{accent-color:#64e7bb}
+@media(max-width:640px){body{font-size:14px}.panel{padding:10px}.row{gap:6px}header a:first-child{width:100%}h1{font-size:23px}button,select,input{padding:8px}#range{width:100%}article{gap:8px}article div{flex-basis:100%;order:3}time{margin-right:auto}#hero{padding:14px;gap:8px}#grid{gap:3px}}
+</style>
+<header><a href="./"><i>↗</i> <span id="brand"></span></a><a id="back" href="news.html"></a><select id="lang" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
+<div class="row"><h1></h1><button id="week"></button><button id="month"></button><label><input type="checkbox" id="high"><span id="important"></span></label></div>
+<div id="hero"><div><small id="upcoming"></small><strong id="name"></strong><small id="when"></small></div><button id="timer"></button></div>
+<section class="panel"><div class="row"><b id="range"></b><button id="prev">‹</button><button id="today"></button><button id="next">›</button><input type="date" id="date"></div><div id="grid"></div>
+<div style="margin-top:14px"><small id="legend"></small></div></section>
+<div class="row"><h3 id="heading" style="margin-right:auto"></h3><button id="whole"></button></div>
+<main></main>
+<footer><p id="note"></p><details><summary id="status"></summary><div id="sources"></div></details></footer>
+<script>
+const $=id=>document.getElementById(id),en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
+const urls={BLS:'https://www.bls.gov/schedule/',BEA:'https://www.bea.gov/news/schedule',Fed:'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'}
+const labels={BLS:L('美国劳工统计局','BLS'),BEA:L('美国经济分析局','BEA'),Fed:L('美联储','Federal Reserve')}
+document.documentElement.lang=en?'en':'zh-CN'
+for(const [id,cn,eng] of [['brand','金融市场助手','Market Assistant'],['back','← 新闻资讯','← News'],['week','周历','Week'],['month','月历','Month'],['important','只看重要','Key only'],['today','今天','Today'],['upcoming','下一项定时发布 · 北京时间','Next timed release · Beijing time'],['legend','● 蓝点为一般事件，金点为重要事件。点击日期查看当天日程。','Blue · regular    Gold · key    Select a date to view its events.'],['note','美国宏观日程 · 发布时间为北京时间。美联储会议仅标注美国当地结束日期，未计入倒计时。重要性由本站按指标类型标记。日程可能调整，未收录不代表没有事件。','US releases in Beijing time. Fed meetings use US end dates and are excluded from countdowns. Priority is assigned by indicator. Coverage may be incomplete and schedules may change.']])$(id).textContent=L(cn,eng)
+document.querySelector('h1').textContent=L('财经日历','Economic calendar')
+document.title=document.querySelector('h1').textContent+' · '+$('brand').textContent
+$('lang').value=en?'en':'zh'
+$('lang').onchange=()=>{localStorage.setItem('market.language',$('lang').value);location.reload()}
+$('prev').ariaLabel=L('上一期','Previous');$('next').ariaLabel=L('下一期','Next');$('date').ariaLabel=L('选择日期','Choose date')
+const day=86400000,iso=t=>new Date(t).toISOString().slice(0,10),today=()=>iso(Date.now()+28800000)
+let focusDay=today(),monthly=false,single=false,events=[],db={},loaded=false
+function shift(date,n){return iso(Date.parse(date)+day*n)}
+function allowed(){return events.filter(e=>!$('high').checked||e.key)}
+function tick(){
+ const n=allowed().find(e=>e.ms>Date.now())
+ $('timer').hidden=!n
+ $('name').textContent=n?n.title:loaded?L('暂无后续定时发布','No upcoming timed release'):L('加载中…','Loading…')
+ $('when').textContent=n?n.at+' · '+labels[n.source]:''
+ if(!n)return
+ const s=Math.ceil((n.ms-Date.now())/1000)
+ $('timer').textContent=Math.floor(s/86400)+L('天 ','d ')+[Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')+' →'
+ $('timer').onclick=()=>choose(n.date)
+}
+function choose(d){focusDay=d;single=true;draw()}
+function move(n){
+ const d=new Date(focusDay)
+ focusDay=monthly?iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)):shift(focusDay,n*7)
+ single=false;draw()
+}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1)
+$('today').onclick=()=>choose(today())
+$('date').onchange=()=>{if($('date').value)choose($('date').value)}
+$('whole').onclick=()=>{single=false;draw()}
+$('high').onchange=draw
+for(const id of ['week','month'])$(id).onclick=()=>{monthly=id==='month';single=false;draw()}
+function draw(){
+ tick()
+ const date=new Date(focusDay),first=monthly?focusDay.slice(0,7)+'-01':shift(focusDay,-((date.getUTCDay()+6)%7))
+ const count=monthly?new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate():7
+ const end=shift(first,count-1),list=allowed().filter(e=>e.date>=first&&e.date<=end)
+ $('week').classList.toggle('on',!monthly);$('month').classList.toggle('on',monthly)
+ $('range').textContent=monthly?first.slice(0,7):first+' — '+end.slice(first.slice(0,4)===end.slice(0,4)?5:0)
+ $('date').value=focusDay
+ const grid=$('grid');grid.replaceChildren()
+ for(const wd of L('一二三四五六日'.split(''),['Mo','Tu','We','Th','Fr','Sa','Su'])){
+  const el=document.createElement('span');el.textContent=wd;grid.append(el)
+ }
+ for(let i=0;i<(new Date(first).getUTCDay()+6)%7;i++)grid.append(document.createElement('span'))
+ for(let i=0;i<count;i++){
+  const d=shift(first,i),rows=list.filter(e=>e.date===d),b=document.createElement('button'),dot=document.createElement('em')
+  b.textContent=+d.slice(-2);b.classList.toggle('today',d===today());b.classList.toggle('chosen',d===focusDay)
+  dot.className=rows.some(e=>e.key)?'major':rows.length?'has':'empty'
+  b.title=d+' · '+rows.length+L(' 项',' events');b.append(dot);b.onclick=()=>choose(d);grid.append(b)
+ }
+ const rows=list.filter(e=>!single||e.date===focusDay)
+ $('whole').hidden=!single;$('whole').textContent=monthly?L('查看整月','Full month'):L('查看整周','Full week')
+ $('heading').textContent=(single?focusDay:monthly?L('当月日程','Monthly agenda'):L('本周日程','Weekly agenda'))+' · '+rows.length
+ const box=document.querySelector('main');box.replaceChildren()
+ if(!rows.length)box.textContent=loaded?L('所选时段暂无收录，可切换日期或查看下一项。','No entries for this period. Try another date.') :L('加载中…','Loading…')
+ for(const e of rows){
+  const [article,t,div,b,meta,a]=['article','time','div','b','small','a'].map(x=>document.createElement(x))
+  t.textContent=e.at.slice(5)+(e.source==='Fed'?L(' 美东',' ET'):'')
+  b.textContent=e.title;meta.textContent=(e.key?L('★ 重要','★ Key'):L('一般','Regular'))+' · '+labels[e.source]
+  if(e.key)meta.className='gold'
+  a.href=urls[e.source];a.target='_blank';a.rel='noopener noreferrer';a.className='accent';a.textContent=L('官方日程 ↗','Source ↗')
+  div.append(b,meta);article.append(t,div,a);box.append(article)
+ }
+}
+function merge(data){
+ for(const k of Object.keys(urls)){
+  const item=data[k]
+  if(item?.events?.length&&item.updated>=(db[k]?.updated||0))db[k]=item
+ }
+ events=Object.entries(db).flatMap(([source,v])=>v.events.map(([at,zh,english,key])=>({at,date:at.slice(0,10),title:L(zh,english),key,source,ms:at.length>10?Date.parse(at.replace(' ','T')+':00+08:00'):0}))).sort((a,b)=>a.at.localeCompare(b.at))
+ $('sources').replaceChildren()
+ for(const k of Object.keys(urls)){
+  const p=document.createElement('p')
+  p.textContent=labels[k]+' · '+(db[k]?L('更新于 ','Updated ')+new Date(db[k].updated*1000+28800000).toISOString().slice(0,16).replace('T',' ')+' UTC+8':L('暂无数据','N/A'))
+  $('sources').append(p)
+ }
+ draw()
+}
+async function load(){
+ let fallback=false
+ try{
+  const r=await fetch('https://raw.githubusercontent.com/CJ-CHEN-O/ai-market-assistant/news-data/schedule.json?v='+Math.floor(Date.now()/3600000),{signal:AbortSignal.timeout(9000)})
+  const next=await r.json();merge(next)
+  fallback=Object.keys(urls).some(k=>!next[k]?.updated||next[k].failed||next[k].updated<Date.now()/1000-86400)
+ }catch{fallback=true}
+ loaded=true
+ $('status').textContent=!events.length?L('无法载入日程，请刷新','Schedule unavailable'):fallback?L('部分日程使用缓存 · 查看来源时间','Cached schedules · Check source times'):L('数据来源与更新时间','Sources & updates')
+ draw()
+}
+draw()
+fetch('schedule.json').then(r=>r.json()).then(merge).catch(()=>{})
+load();setInterval(load,3600000);setInterval(tick,1000)
+</script></html>

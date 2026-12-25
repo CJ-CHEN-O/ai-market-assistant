@@ -86,10 +86,8 @@ for(const key of ['all','world','macro','stocks','crypto','china']){
  nav.append(b)
 }
 const calendar=document.createElement('a')
-calendar.href='https://rili.jin10.com/'
-calendar.target='_blank';calendar.rel='noopener noreferrer'
-calendar.textContent=L('财经日历 ↗','Economic calendar ↗')
-calendar.title=L('新窗口打开金十财经日历','Open Jin10 calendar in a new tab')
+calendar.href='calendar.html'
+calendar.textContent=L('财经日历','Economic calendar')
 extra.onchange=()=>selectTopic(extra.value||'all')
 nav.append(calendar,extra)
 function syncTopics(){
