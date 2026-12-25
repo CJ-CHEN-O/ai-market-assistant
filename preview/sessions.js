@@ -35,7 +35,7 @@ const Sessions=(()=>{
   if(closed)return {closed}
   if(+date.slice(0,4)<2026||+date.slice(0,4)>(m?2028:2027))return {unknown:true}
   const short=m&&early.has(date)
-  const open=base+3600000*(m?21.5-Number(ny.format(base+16*3600000)):1.5)
+  const open=base+3600000*(m?25.5-Number(ny.format(base+16*3600000)):1.5)
   return {open,close:open+3600000*(m?(short?3.5:6.5):5.5),short}
  }
  function update(english,now=Date.now()){
