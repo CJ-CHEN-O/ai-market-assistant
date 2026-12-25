@@ -22,9 +22,11 @@ jobs:
       - run: python3 -m unittest discover -s news
       - run: python3 news/update.py --public export
       - run: python3 economics/releases.py export/schedule.json
+      - run: python3 -m unittest discover -s economics
+      - run: python3 economics/values.py export/values.json export/schedule.json
       - working-directory: export
         run: |
-          git add news.json schedule.json
+          git add news.json schedule.json values.json
           git diff --cached --quiet && exit 0
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update news index'
           git push origin HEAD:news-data
