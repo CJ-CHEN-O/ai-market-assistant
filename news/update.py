@@ -36,6 +36,8 @@ def update(public=None):
     with ThreadPoolExecutor(4) as pool, db:
         for name, rows, info in pool.map(fetch, entries):
             store(db, rows)
+            info['via'] = 'Google News' if sources[name][0].startswith('https://news.google.com/') else 'RSS'
+            info['latest'] = max((r['published'] for r in rows), default=old.get('sources', {}).get(name, {}).get('latest'))
             status[name] = info
             db.execute('INSERT INTO logs VALUES (?,?,?)', (now, name, json.dumps(info)))
         db.execute('DELETE FROM logs WHERE checked < ?', (now-90*DAY,))

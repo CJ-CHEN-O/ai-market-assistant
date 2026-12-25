@@ -1,13 +1,94 @@
 {
- "Federal Reserve":["https://www.federalreserve.gov/feeds/press_all.xml","macro"],
- "Fed Speeches":["https://www.federalreserve.gov/feeds/speeches.xml","macro"],
- "BLS":["https://www.bls.gov/feed/bls_latest.rss","macro"],
- "BEA":["https://apps.bea.gov/rss/rss.xml","macro"],
- "SEC":["https://www.sec.gov/news/pressreleases.rss","policy"],
- "ECB":["https://www.ecb.europa.eu/rss/press.html","macro"],
- "CoinDesk":["https://www.coindesk.com/arc/outboundfeeds/rss/","crypto"],
- "Cointelegraph":["https://cointelegraph.com/rss","crypto"],
- "Decrypt":["https://decrypt.co/feed","crypto"],
- "CNBC":["https://www.cnbc.com/id/100003114/device/rss/rss.html","stocks"],
- "BBC Business":["https://feeds.bbci.co.uk/news/business/rss.xml","world"]
+  "Federal Reserve": [
+    "https://www.federalreserve.gov/feeds/press_all.xml",
+    "macro"
+  ],
+  "Fed Speeches": [
+    "https://www.federalreserve.gov/feeds/speeches.xml",
+    "macro"
+  ],
+  "BLS": [
+    "https://www.bls.gov/feed/bls_latest.rss",
+    "macro"
+  ],
+  "BEA": [
+    "https://apps.bea.gov/rss/rss.xml",
+    "macro"
+  ],
+  "SEC": [
+    "https://www.sec.gov/news/pressreleases.rss",
+    "policy"
+  ],
+  "ECB": [
+    "https://www.ecb.europa.eu/rss/press.html",
+    "macro"
+  ],
+  "CoinDesk": [
+    "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "crypto"
+  ],
+  "Cointelegraph": [
+    "https://cointelegraph.com/rss",
+    "crypto"
+  ],
+  "Decrypt": [
+    "https://decrypt.co/feed",
+    "crypto"
+  ],
+  "CNBC": [
+    "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+    "stocks"
+  ],
+  "BBC Business": [
+    "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "world"
+  ],
+  "PANews": [
+    "https://www.panewslab.com/rss.xml",
+    "crypto"
+  ],
+  "链捕手": [
+    "https://www.chaincatcher.com/rss.xml",
+    "crypto"
+  ],
+  "吴说区块链": [
+    "https://news.google.com/rss/search?q=site%3Awublock123.com%20when%3A7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    "crypto"
+  ],
+  "律动 BlockBeats": [
+    "https://news.google.com/rss/search?q=site%3Atheblockbeats.info%20when%3A7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    "crypto"
+  ],
+  "The Block": [
+    "https://www.theblock.co/rss.xml",
+    "crypto"
+  ],
+  "MarketWatch": [
+    "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+    "stocks"
+  ],
+  "Bloomberg": [
+    "https://feeds.bloomberg.com/markets/news.rss",
+    "world"
+  ],
+  "Reuters": [
+    "https://news.google.com/rss/search?q=site%3Areuters.com%20when%3A7d&hl=en-US&gl=US&ceid=US:en",
+    "world"
+  ],
+  "Yahoo Finance": [
+    "https://news.google.com/rss/search?q=site%3Afinance.yahoo.com%20when%3A7d&hl=en-US&gl=US&ceid=US:en",
+    "stocks"
+  ],
+  "金十数据": [
+    "https://news.google.com/rss/search?q=site%3Ajin10.com%20when%3A7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    "macro"
+  ],
+  "财联社": [
+    "https://news.google.com/rss/search?q=site%3Acls.cn%20when%3A7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    "china"
+  ],
+  "华尔街见闻": [
+    "https://news.google.com/rss/search?q=site%3Awallstreetcn.com%20when%3A30d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    "macro"
+  ]
 }

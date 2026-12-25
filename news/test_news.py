@@ -27,3 +27,11 @@ class NewsTest(unittest.TestCase):
     def test_backoff(self):
         prior = dict(error='429', retry=100)
         self.assertEqual(fetch(('x', ('', ''), 50, prior)), ('x', [], prior))
+
+    def test_publisher(self):
+        xml = XML.replace(b'example.org', b'news.google.com').replace(
+            b'</item>', b'<source url="https://m.example.org">Example</source></item>')
+        self.assertEqual(len(parse(xml, 'Example', 'crypto', 1800000000, 'example.org')), 1)
+        for host in ('other.org', 'ample.org'):
+            with self.assertRaises(ValueError):
+                parse(xml, 'Example', 'crypto', 1800000000, host)
