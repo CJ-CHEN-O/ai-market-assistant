@@ -21,15 +21,25 @@ article small{display:block;margin-top:6px}article button{background:none;paddin
 time{font-variant-numeric:tabular-nums;width:85px;padding-top:4px}
 .read{color:#909ba9}#more{width:100%}#dates{padding-top:10px}
 @media(max-width:650px){time{width:100%;padding:0}article{gap:5px}nav{gap:3px}button,select{padding:8px}header{gap:8px}header a{width:100%}article a{font-size:16px}}
+dialog{width:min(680px,94vw);max-height:88dvh;color:inherit;background:#12161a;border:1px solid #30383f;border-radius:18px;padding:clamp(18px,4vw,34px);overflow-wrap:anywhere}
+dialog::backdrop{background:#000b}body:has(dialog[open]){overflow:hidden}
+dialog .flex{justify-content:space-between}dialog h2{font-size:clamp(21px,4vw,28px);line-height:1.45;margin-bottom:10px}
+#byline,#stamp{color:#9daec0;font-size:13px}#label{margin-top:24px;border-top:1px solid #30383f;padding-top:20px}
+#bodyText{font-size:18px;line-height:1.85;margin:8px 0 28px}
+#origin{padding:9px 14px;background:#15362e;border-radius:8px}#bookmark{color:#79f7ce}
 </style>
 <header><a href="./"><b><span class="mint">↗</span> Market Assistant</b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
 <div class="flex"><h1></h1><button id="refresh"></button></div>
 <details><summary id="state"></summary><div id="health"></div></details>
 <details style="margin-top:9px"><summary id="sites"></summary><div class="flex" id="links"></div></details>
 <nav></nav>
-<div class="flex"><input id="q" type="search"><select id="period"></select><select id="edition" aria-label="原文语言 / Article language"></select><select id="source"></select><button id="saved"></button></div>
+<div class="flex"><input id="q" type="search"><select id="period"></select><select id="edition" aria-label="原文语言 / Article language"></select><select id="source"></select><button id="withText" aria-pressed="false"></button><button id="saved"></button></div>
 <div id="dates" hidden><input id="from" type="date"> — <input id="to" type="date"></div>
 <p id="count"></p><main></main><button id="more" hidden></button>
+<dialog id="reader" aria-labelledby="headline">
+<div class="flex"><button id="close" autofocus></button><button id="bookmark"></button></div>
+<h2 id="headline"></h2><div id="byline"></div><div class="mint" id="label"></div>
+<p id="bodyText"></p><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
 <script>
 const $=id=>document.getElementById(id), en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
 const local=['localhost','127.0.0.1'].includes(location.hostname)
@@ -74,8 +84,8 @@ function render(){
  const start=p==='day'?now-86400:p==='week'?now-604800:p==='custom'?Date.parse($('from').value+'T00:00:00+08:00')/1000:0
  const end=p==='custom'?Date.parse($('to').value+'T00:00:00+08:00')/1000+86400:now+1
  const q=$('q').value.trim().toLowerCase(),terms=Object.hasOwn(aliases,q)?[q,...aliases[q].split('|')]:[q]
- const list=(only?[...stars.values()].sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
- (!$('edition').value||$('edition').value===(/[一-鿿]/.test(r.title)?'zh':'en'))&&r.published>=start&&r.published<end&&r.published<=now&&(topic==='all'||r.topic===topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source).toLowerCase().includes(t)))
+ const list=(only?[...stars.values()].map(x=>data?.items.find(i=>i.id===x.id)||x).sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
+ (!$('edition').value||$('edition').value===(/[一-鿿]/.test(r.title)?'zh':'en'))&&(!$('withText').classList.contains('active')||r.excerpt)&&r.published>=start&&r.published<end&&r.published<=now&&(topic==='all'||r.topic===topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source).toLowerCase().includes(t)))
  $('count').textContent=L('北京时间 · ','Beijing time · ')+list.length+L(' 条',' results')+(local?'':L(' · 在线历史最多30天',' · Up to 30 days online'))
  const box=document.querySelector('main');box.replaceChildren()
  if(!list.length)box.textContent=L('当前条件下暂无新闻，可调整日期或筛选条件。','No matches. Try another date or filter.')
@@ -83,10 +93,13 @@ function render(){
  if(!r.link.startsWith('https://'))continue
  const [article,time,div,a,meta,star]=['article','time','div','a','small','button'].map(tag=>document.createElement(tag))
  time.textContent=bj(r.published).slice(5);time.title=bj(r.published)
- a.textContent=r.title+' ↗';a.href=r.link;a.target='_blank';a.rel='noopener noreferrer'
+ a.textContent=r.title;a.setAttribute('href','#'+r.id)
  if(read.has(r.id))a.className='read'
- a.onclick=()=>{read.add(r.id);a.className='read';save()}
- meta.textContent=r.source+(r.link.startsWith('https://news.google.com/')?' · Google News':'')+'  ·  '+topics[r.topic];meta.title=L('采集于 ','Collected ')+bj(r.collected)
+ a.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  e.preventDefault();history.pushState({reader:true},'',a.hash);showStory()
+ }
+ meta.textContent=(r.excerpt?L('有摘要','Excerpt'):L('仅标题','Headline only'))+'  ·  '+r.source+(r.link.startsWith('https://news.google.com/')?' · Google News':'')+'  ·  '+topics[r.topic];meta.title=L('采集于 ','Collected ')+bj(r.collected)
  star.textContent=stars.has(r.id)?'★':'☆';star.classList.toggle('mint',stars.has(r.id))
  star.title=L('切换收藏','Toggle saved')
  star.onclick=()=>{if(stars.has(r.id))stars.delete(r.id);else stars.set(r.id,r);save();render()}
@@ -94,6 +107,47 @@ function render(){
  }
  $('more').hidden=list.length<=limit
 }
+const reader=$('reader')
+$('withText').textContent=L('有摘要','With excerpts')
+$('withText').onclick=()=>{
+ const pressed=$('withText').classList.toggle('active')
+ $('withText').setAttribute('aria-pressed',pressed)
+ reset()
+}
+$('close').textContent=L('← 返回列表','← Back to list')
+$('close').onclick=()=>{
+ if(history.state?.reader)history.back()
+ else{history.replaceState(null,'',location.pathname+location.search);reader.close()}
+}
+reader.oncancel=e=>{e.preventDefault();$('close').click()}
+function showStory(){
+ const id=location.hash.slice(1)
+ if(!id){if(reader.open)reader.close();return}
+ const r=data?.items.find(x=>x.id===id)||stars.get(id)
+ if(!r||!r.link.startsWith('https://')){
+  if(data&&!reader.open)$('count').textContent=L('该新闻不在当前索引中，请从列表重新选择。','Article unavailable. Select another story.')
+  return
+ }
+ $('headline').textContent=r.title
+ $('byline').textContent=r.source+'   ·   '+topics[r.topic]+'   ·   '+bj(r.published)+' UTC+8'
+ $('bodyText').textContent=r.excerpt||L('该来源没有提供可用摘要，目前仅收录标题。可通过下方链接查看原文。','Only the headline is available. Visit the source for the full story.')
+ $('label').textContent=r.excerpt?L('来源摘录 · RSS','RSS excerpt'):L('仅标题','Headline only')
+ $('origin').href=r.link
+ $('origin').textContent=L('查看原文','Open original')+(r.link.startsWith('https://news.google.com/')?' · Google News':'')+' ↗'
+ $('stamp').textContent=L('采集时间 ','Collected ')+bj(r.collected)+' UTC+8'
+ function updateStar(){$('bookmark').textContent=stars.has(id)?L('★ 已收藏','★ Saved'):L('☆ 收藏','☆ Save')}
+ $('bookmark').onclick=()=>{
+  if(stars.has(id))stars.delete(id);else stars.set(id,r)
+  updateStar();save();render()
+ }
+ updateStar()
+ read.add(id)
+ const anchor=document.querySelector('article a[href="#'+CSS.escape(id)+'"]')
+ if(anchor)anchor.className='read'
+ if(!reader.open){reader.showModal();reader.scrollTop=0}
+ save()
+}
+window.addEventListener('hashchange',showStory)
 async function refresh(){
  if($('refresh').disabled)return
  $('refresh').disabled=true
@@ -119,7 +173,7 @@ async function refresh(){
  const d=document.createElement('div');d.textContent=name+' · '+(v.via||'RSS')+L(' · 成功 ',' · Success ')+bj(v.success)+(v.latest?L(' · 最新文章 ',' · Latest ')+bj(v.latest):'')+(v.error?' · '+v.error:' ✓')
  if(v.error||(v.latest&&data.checked-v.latest>604800))d.className='warn';$('health').append(d)
  }
- src.value=previous;render()
+ src.value=previous;render();if(!reader.open)showStory()
 }
 $('refresh').onclick=refresh
 $('state').textContent=L('正在加载…','Loading…')
