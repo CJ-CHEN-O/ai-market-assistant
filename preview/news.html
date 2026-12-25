@@ -28,7 +28,7 @@ dialog .flex{justify-content:space-between}dialog h2{font-size:clamp(21px,4vw,28
 #bodyText{font-size:18px;line-height:1.85;margin:8px 0 28px}
 #origin{padding:9px 14px;background:#15362e;border-radius:8px}#bookmark{color:#79f7ce}
 </style>
-<header><a href="./"><b><span class="mint">↗</span> Market Assistant</b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
+<header><a href="./"><b><span class="mint">↗</span> <span id="brand">金融市场助手</span></b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
 <div class="flex"><h1></h1><button id="refresh"></button></div>
 <details><summary id="state"></summary><div id="health"></div></details>
 <details style="margin-top:9px"><summary id="sites"></summary><div class="flex" id="links"></div></details>
@@ -40,7 +40,7 @@ dialog .flex{justify-content:space-between}dialog h2{font-size:clamp(21px,4vw,28
 <div class="flex"><button id="close" autofocus></button><button id="bookmark"></button></div>
 <h2 id="headline"></h2><div id="byline"></div><div class="mint" id="label"></div>
 <p id="bodyText"></p><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
-<script src="topics.js"></script><script>
+<script src="topics.js?v=lang1"></script><script>
 const $=id=>document.getElementById(id), en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
 const local=['localhost','127.0.0.1'].includes(location.hostname)
 document.documentElement.lang=en?'en':'zh-CN'
@@ -51,14 +51,17 @@ document.querySelector('h1').textContent=L('全球财经资讯','Global financia
 $('refresh').textContent=L('↻ 刷新','↻ Refresh')
 $('saved').textContent=L('☆ 我的收藏','☆ Saved')
 $('more').textContent=L('加载更多','Show more')
-$('q').placeholder=L('搜索英文标题、来源或代码','Search titles, sources or symbols')
+$('q').placeholder=L('搜索标题、来源或代码','Search titles, sources or symbols')
 $('sites').textContent=L('财经网站直达 · 部分原文需订阅','Publisher shortcuts · Some articles require subscriptions')
 const sites={'金色财经':'www.jinse.cn','链捕手':'www.chaincatcher.com','吴说区块链':'www.wublock123.com',PANews:'www.panewslab.com','律动 BlockBeats':'www.theblockbeats.info','华尔街见闻':'wallstreetcn.com','金十数据':'www.jin10.com','财联社':'www.cls.cn',CoinDesk:'www.coindesk.com',Cointelegraph:'cointelegraph.com','The Block':'www.theblock.co',CNBC:'www.cnbc.com','Yahoo Finance':'finance.yahoo.com',MarketWatch:'www.marketwatch.com',Reuters:'www.reuters.com',Bloomberg:'www.bloomberg.com','BBC Business':'www.bbc.com/business'}
 for(const [name,host] of Object.entries(sites)){
- const a=document.createElement('a');a.href='https://'+host;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name+' ↗';$('links').append(a)
+ const a=document.createElement('a');a.href='https://'+host;a.target='_blank';a.rel='noopener noreferrer';a.textContent=publisher(name,en)+' ↗';$('links').append(a)
 }
 for(const [key,label] of [['',L('全部语言','All languages')],['zh',L('中文原文','Chinese')],['en',L('英文原文','English')]])$('edition').add(new Option(label,key))
-const topics={all:L('全部','All'),macro:L('宏观经济','Economy'),crypto:L('加密货币','Crypto'),china:L('A股','A-shares'),forex:L('外汇','Forex'),policy:L('监管政策','Policy'),stocks:L('美股','US stocks'),world:L('全球商业','Business')}
+$('edition').value=en?'en':'zh'
+ $('brand').textContent=L('金融市场助手','Market Assistant')
+ document.title=L('全球财经资讯 · 金融市场助手','Financial news · Market Assistant')
+ const topics={all:L('全部','All'),macro:L('宏观经济','Economy'),crypto:L('加密货币','Crypto'),china:L('A股','A-shares'),forex:L('外汇','Forex'),policy:L('监管政策','Policy'),stocks:L('美股','US stocks'),world:L('全球商业','Business')}
 let topic='all',limit=30,only=false,data=null,offline=false
 const requested=new URLSearchParams(location.search).get('topic')
 if(Object.hasOwn(topics,requested))topic=requested
@@ -88,10 +91,16 @@ function render(){
  const end=p==='custom'?Date.parse($('to').value+'T00:00:00+08:00')/1000+86400:now+1
  const q=$('q').value.trim().toLowerCase(),terms=Object.hasOwn(aliases,q)?[q,...aliases[q].split('|')]:[q]
  const list=(only?[...stars.values()].map(x=>data?.items.find(i=>i.id===x.id)||x).sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
- (!$('edition').value||$('edition').value===(/[一-鿿]/.test(r.title)?'zh':'en'))&&(!$('withText').classList.contains('active')||r.excerpt)&&r.published>=start&&r.published<end&&r.published<=now&&matchesTopic(r,topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source).toLowerCase().includes(t)))
+ (!$('edition').value||$('edition').value===editionOf(r))&&(!$('withText').classList.contains('active')||r.excerpt)&&r.published>=start&&r.published<end&&r.published<=now&&matchesTopic(r,topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source+' '+publisher(r.source,en)).toLowerCase().includes(t)))
  $('count').textContent=L('北京时间 · ','Beijing time · ')+list.length+L(' 条',' results')+(local?'':L(' · 在线历史最多30天',' · Up to 30 days online'))
  const box=document.querySelector('main');box.replaceChildren()
- if(!list.length)box.textContent=L('当前条件下暂无新闻，可调整日期或筛选条件。','No matches. Try another date or filter.')
+ if(!list.length&&$('edition').value){
+  box.append(L('当前筛选下暂无对应语言的新闻。','No matching articles in this language. '))
+  const all=document.createElement('button')
+  all.textContent=L('查看全部语言','Show all languages')
+  all.onclick=()=>{$('edition').value='';reset()}
+  box.append(all)
+ }else if(!list.length)box.textContent=L('当前条件下暂无新闻，可调整日期或筛选条件。','No matches. Try another date or filter.')
  for(const r of list.slice(0,limit)){
  if(!r.link.startsWith('https://'))continue
  const [article,time,div,a,meta,star]=['article','time','div','a','small','button'].map(tag=>document.createElement(tag))
@@ -102,7 +111,7 @@ function render(){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   e.preventDefault();history.pushState({reader:true},'',a.hash);showStory()
  }
- meta.textContent=(r.excerpt?L('有摘要','Excerpt'):L('仅标题','Headline only'))+'  ·  '+r.source+(r.link.startsWith('https://news.google.com/')?' · Google News':'')+'  ·  '+topics[r.topic];meta.title=L('采集于 ','Collected ')+bj(r.collected)
+ meta.textContent=(r.excerpt?L('有摘要','Excerpt'):L('仅标题','Headline only'))+'  ·  '+publisher(r.source,en)+(r.link.startsWith('https://news.google.com/')?L(' · 谷歌新闻',' · Google News'):'')+'  ·  '+topics[r.topic];meta.title=L('采集于 ','Collected ')+bj(r.collected)
  star.textContent=stars.has(r.id)?'★':'☆';star.classList.toggle('mint',stars.has(r.id))
  star.title=L('切换收藏','Toggle saved')
  star.onclick=()=>{if(stars.has(r.id))stars.delete(r.id);else stars.set(r.id,r);save();render()}
@@ -132,11 +141,11 @@ function showStory(){
   return
  }
  $('headline').textContent=r.title
- $('byline').textContent=r.source+'   ·   '+topics[r.topic]+'   ·   '+bj(r.published)+' UTC+8'
+ $('byline').textContent=publisher(r.source,en)+'   ·   '+topics[r.topic]+'   ·   '+bj(r.published)+' UTC+8'
  $('bodyText').textContent=r.excerpt||L('该来源没有提供可用摘要，目前仅收录标题。可通过下方链接查看原文。','Only the headline is available. Visit the source for the full story.')
  $('label').textContent=r.excerpt?L('来源摘录 · RSS','RSS excerpt'):L('仅标题','Headline only')
  $('origin').href=r.link
- $('origin').textContent=L('查看原文','Open original')+(r.link.startsWith('https://news.google.com/')?' · Google News':'')+' ↗'
+ $('origin').textContent=L('查看原文','Open original')+(r.link.startsWith('https://news.google.com/')?L(' · 谷歌新闻',' · Google News'):'')+' ↗'
  $('stamp').textContent=L('采集时间 ','Collected ')+bj(r.collected)+' UTC+8'
  function updateStar(){$('bookmark').textContent=stars.has(id)?L('★ 已收藏','★ Saved'):L('☆ 收藏','☆ Save')}
  $('bookmark').onclick=()=>{
@@ -172,8 +181,8 @@ async function refresh(){
  const src=$('source'),previous=src.value;src.replaceChildren(new Option(L('全部来源','All sources'),''))
  $('health').replaceChildren()
  for(const [name,v] of entries){
- src.add(new Option(name,name))
- const d=document.createElement('div');d.textContent=name+' · '+(v.via||'RSS')+L(' · 成功 ',' · Success ')+bj(v.success)+(v.latest?L(' · 最新文章 ',' · Latest ')+bj(v.latest):'')+(v.error?' · '+v.error:' ✓')
+ src.add(new Option(publisher(name,en),name))
+ const d=document.createElement('div');d.textContent=publisher(name,en)+' · '+(v.via||'RSS')+L(' · 成功 ',' · Success ')+bj(v.success)+(v.latest?L(' · 最新文章 ',' · Latest ')+bj(v.latest):'')+(v.error?' · '+v.error:' ✓')
  if(v.error||(v.latest&&data.checked-v.latest>604800))d.className='warn';$('health').append(d)
  }
  src.value=previous;render();if(!reader.open)showStory()
