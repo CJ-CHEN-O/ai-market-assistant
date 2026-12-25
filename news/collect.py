@@ -1,3 +1,4 @@
+from excerpt import excerpt
 import hashlib
 import re
 import xml.etree.ElementTree as ET
@@ -43,6 +44,10 @@ def parse(payload, source, topic, now, domain=None):
         key = hashlib.sha256(link.encode()).hexdigest()[:24]
         row = dict(id=key, title=title, link=link, source=source, topic=topic,
                    published=int(date.timestamp()), collected=now)
+        if not domain:
+            preview = excerpt(item, title)
+            if preview:
+                row['excerpt'] = preview
         if key not in articles or row['published'] > articles[key]['published']:
             articles[key] = row
     if not articles:

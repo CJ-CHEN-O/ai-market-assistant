@@ -15,7 +15,9 @@ def store(db, rows):
         ON CONFLICT(id) DO UPDATE SET published=excluded.published, payload=excluded.payload
         WHERE excluded.published > articles.published OR
         (excluded.published = articles.published AND
-         json_extract(excluded.payload,'$.title') != json_extract(articles.payload,'$.title'))''',
+         (json_extract(excluded.payload,'$.title') != json_extract(articles.payload,'$.title') OR
+          (json_extract(excluded.payload,'$.excerpt') IS NOT NULL AND
+           json_extract(excluded.payload,'$.excerpt') IS NOT json_extract(articles.payload,'$.excerpt'))))''',
         [(r['id'], r['published'], json.dumps(r, ensure_ascii=False)) for r in rows])
 
 
@@ -32,6 +34,9 @@ def update(public=None):
         store(db, old.get('items', []))
     sources = json.loads((BASE/'sources.json').read_text())
     entries = [(n, cfg, now, old.get('sources', {}).get(n, {})) for n,cfg in sources.items()]
+    if old.get('version') != 2:
+        for *_, previous in entries:
+            previous.pop('etag', None)
     # Stagger requests to the shared news aggregator, including concurrent workers.
     import threading
     gate = threading.Lock()
@@ -58,7 +63,7 @@ def update(public=None):
         (now-30*DAY if public else 0,))]
     if not items and old.get('items'):
         items = old['items']
-    data = dict(checked=now, sources=status, items=items)
+    data = dict(version=2, checked=now, sources=status, items=items)
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
     tmp.replace(path)

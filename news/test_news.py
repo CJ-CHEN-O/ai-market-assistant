@@ -35,3 +35,13 @@ class NewsTest(unittest.TestCase):
         for host in ('other.org', 'ample.org'):
             with self.assertRaises(ValueError):
                 parse(xml, 'Example', 'crypto', 1800000000, host)
+
+    def test_preview(self):
+        xml = XML.replace(b'</item>', b'<description><![CDATA[<script>bad()</script><p>New details about the announcement.</p>]]></description></item>')
+        rows = parse(xml, 'Example', 'macro', 1800000000)
+        self.assertEqual(rows[0]['excerpt'], 'New details about the announcement.')
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE articles(id TEXT PRIMARY KEY,published INTEGER,payload TEXT)')
+        store(db, parse(XML, 'Example', 'macro', 1800000000))
+        store(db, rows)
+        self.assertIn('New details', db.execute('select payload from articles').fetchone()[0])
