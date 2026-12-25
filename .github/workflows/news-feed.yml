@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['news/*.py', 'news/sources.json', '.github/workflows/news-feed.yml']
+    paths: ['economics/**', 'news/*.py', 'news/sources.json', '.github/workflows/news-feed.yml']
 permissions:
   contents: write
 concurrency: public-news
@@ -21,9 +21,10 @@ jobs:
           path: export
       - run: python3 -m unittest discover -s news
       - run: python3 news/update.py --public export
+      - run: python3 economics/releases.py export/schedule.json
       - working-directory: export
         run: |
-          git add news.json
+          git add news.json schedule.json
           git diff --cached --quiet && exit 0
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update news index'
           git push origin HEAD:news-data
