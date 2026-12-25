@@ -27,20 +27,25 @@ dialog .flex{justify-content:space-between}dialog h2{font-size:clamp(21px,4vw,28
 #byline,#stamp{color:#9daec0;font-size:13px}#label{margin-top:24px;border-top:1px solid #30383f;padding-top:20px}
 #bodyText{font-size:18px;line-height:1.85;margin:8px 0 28px}
 #origin{padding:9px 14px;background:#15362e;border-radius:8px}#bookmark{color:#79f7ce}
-nav a,nav select{padding:9px 12px;color:#aeb8c6;background:transparent}nav select option{background:#15191e;color:white}@media(max-width:650px){nav a,nav select{padding:8px}}</style>
+nav a,nav select{padding:9px 12px;color:#aeb8c6;background:transparent}nav select option{background:#15191e;color:white}@media(max-width:650px){nav a,nav select{padding:8px}}.rank{display:inline-block;font-size:12px;border-radius:5px;padding:2px 7px;margin-right:8px;background:#232c38;color:#b5cee8;vertical-align:2px}
+.rank.S{background:#432329;color:#ffabb5}.rank.A{background:#382e1b;color:#ffcf78}
+#rankFilters{margin:10px 0;gap:7px}#rankFilters select,#clear{font-size:14px;padding:8px}
+#reason,#related{margin:14px 0}#related a{display:block;color:#9cdece;padding:7px 0}
+</style>
 <header><a href="./"><b><span class="mint">↗</span> <span id="brand">金融市场助手</span></b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
 <div class="flex"><h1></h1><button id="refresh"></button></div>
 <details><summary id="state"></summary><div id="health"></div></details>
 <details style="margin-top:9px"><summary id="sites"></summary><div class="flex" id="links"></div></details>
 <nav></nav>
 <div class="flex"><input id="q" type="search"><select id="period"></select><select id="edition" aria-label="原文语言 / Article language"></select><select id="source"></select><button id="withText" aria-pressed="false"></button><button id="saved"></button></div>
+<div id="rankFilters" class="flex"><select id="grade" aria-label="等级 / Priority"></select><select id="asset" aria-label="资产 / Asset"></select><select id="sort" aria-label="排序 / Sort"></select><button id="clear"></button></div>
 <div id="dates" hidden><input id="from" type="date"> — <input id="to" type="date"></div>
 <p id="count"></p><main></main><button id="more" hidden></button>
 <dialog id="reader" aria-labelledby="headline">
 <div class="flex"><button id="close" autofocus></button><button id="bookmark"></button></div>
-<h2 id="headline"></h2><div id="byline"></div><div class="mint" id="label"></div>
-<p id="bodyText"></p><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
-<script src="topics.js?v=lang1"></script><script>
+<h2 id="headline"></h2><div id="byline"></div><details id="reason"><summary id="why"></summary><p id="weights"></p></details><div class="mint" id="label"></div>
+<p id="bodyText"></p><div id="related"></div><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
+<script src="priority.js"></script><script src="topics.js?v=lang1"></script><script>
 const $=id=>document.getElementById(id), en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
 const local=['localhost','127.0.0.1'].includes(location.hostname)
 document.documentElement.lang=en?'en':'zh-CN'
@@ -105,6 +110,45 @@ for(const id of ['period','edition','source','from','to','q'])$(id).oninput=rese
 $('saved').onclick=()=>{only=!only;$('period').value=only?'history':'day';reset()}
 $('more').onclick=()=>{limit+=30;render()}
 const aliases={'比特币':'bitcoin|btc','以太坊':'ethereum|eth','索拉纳':'solana|sol','美联储':'federal reserve|fed|fomc','降息':'rate cut','通胀':'inflation|cpi','黄金':'gold','原油':'oil','英伟达':'nvidia|nvda','苹果':'apple|aapl','btc':'btc|bitcoin','eth':'eth|ethereum','sol':'sol|solana'}
+let visibleGroups=new Map()
+const grades={S:L('重大','Critical'),A:L('重要','Important'),B:L('一般','General'),C:L('低优先级','Low priority')}
+function options(id,entries){
+ for(const [value,label] of entries)$(id).add(new Option(label,value))
+ $(id).onchange=reset
+}
+options('grade',[['default',L('精选 · S / A / B','Selected · S / A / B')],['SA',L('仅重大和重要','S and A only')],...Object.entries(grades).map(([v,k])=>[v,v+' · '+k]),['all',L('全部等级','All levels')]])
+options('asset',[['',L('全部资产','All assets')],...Priority.assets.map(a=>[a,({GOLD:L('黄金','Gold'),OIL:L('原油','Oil'),DXY:L('美元指数','DXY'),IXIC:L('纳指','Nasdaq'),SPX:L('标普500','S&P 500')})[a]||a])])
+options('sort',[['priority',L('重要优先','Priority first')],['time',L('最新优先','Newest first')]])
+$('clear').textContent=L('重置筛选','Reset filters')
+$('clear').onclick=()=>{
+ for(const id of ['grade','asset','sort','period','source'])$(id).selectedIndex=0
+ $('q').value='';$('edition').value=en?'en':'zh';only=false
+ $('withText').classList.remove('active');$('withText').setAttribute('aria-pressed','false')
+ selectTopic('all')
+}
+function explain(r){
+ const rank=Priority.rate(r,Date.now()/1000)
+ const reasons=L(['影响范围','关注度','来源','进展','时效'],['Reach','Relevance','Source','Update','Recency'])
+ const values=rank.points.map((x,i)=>reasons[i]+' '+x+'/'+[30,25,20,15,10][i])
+ $('why').textContent=rank.level+' · '+grades[rank.level]+'  '+rank.symbols.join(' / ')+L(' ｜ 查看评级依据',' · Rating details')
+ $('weights').textContent=values.join(' · ')+L('。按标题、来源及发布时间估算，重大级另需突发事件信号。仅用于阅读排序。',' · Based on headline, source and age. Critical also requires a shock signal. For reading order only.')
+ if(rank.spam)$('weights').textContent+=L(' 命中推广或预测类措辞。',' Promotional or speculative wording.')
+ else if(rank.doubt)$('weights').textContent+=L(' 存在预期或不确定措辞，不列入重大或重要。',' Uncertain wording caps priority at B.')
+ $('reason').open=false
+ const related=$('related');related.replaceChildren()
+ const group=visibleGroups.get(r.id)
+ if(group?.items.length>1){
+  related.append(L('相似报道 · ','Similar coverage · ')+group.items.length)
+  for(const item of group.items){
+   if(!item.link.startsWith('https://'))continue
+   const a=document.createElement('a')
+   a.textContent=publisher(item.source,en)+' · '+item.title+' ↗'
+   a.href=item.link;a.target='_blank';a.rel='noopener noreferrer'
+   related.append(a)
+  }
+ }
+}
+
 function render(){
  syncTopics()
  $('saved').classList.toggle('active',only)
@@ -113,8 +157,17 @@ function render(){
  const start=p==='day'?now-86400:p==='week'?now-604800:p==='custom'?Date.parse($('from').value+'T00:00:00+08:00')/1000:0
  const end=p==='custom'?Date.parse($('to').value+'T00:00:00+08:00')/1000+86400:now+1
  const q=$('q').value.trim().toLowerCase(),terms=Object.hasOwn(aliases,q)?[q,...aliases[q].split('|')]:[q]
- const list=(only?[...stars.values()].map(x=>data?.items.find(i=>i.id===x.id)||x).sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
+ const candidates=(only?[...stars.values()].map(x=>data?.items.find(i=>i.id===x.id)||x).sort((a,b)=>b.published-a.published):data?.items||[]).filter(r=>
  (!$('edition').value||$('edition').value===editionOf(r))&&(!$('withText').classList.contains('active')||r.excerpt)&&r.published>=start&&r.published<end&&r.published<=now&&matchesTopic(r,topic)&&(!$('source').value||r.source===$('source').value)&&terms.some(t=>(r.title+' '+r.source+' '+publisher(r.source,en)).toLowerCase().includes(t)))
+ const level=$('grade').value,asset=$('asset').value
+ const filtered=candidates.filter(r=>{
+  const score=Priority.rate(r,now)
+  return (!asset||score.symbols.includes(asset))&&(level==='default'?only||score.level!=='C':level==='all'||level.includes(score.level))
+ })
+ const grouped=Priority.group(filtered,now)
+ visibleGroups=grouped.byId
+ if($('sort').value==='priority')grouped.out.sort((a,b)=>'SABC'.indexOf(a.rank.level)-'SABC'.indexOf(b.rank.level)||b.row.published-a.row.published)
+ const list=grouped.out.map(g=>g.row)
  $('count').textContent=L('北京时间 · ','Beijing time · ')+list.length+L(' 条',' results')+(local?'':L(' · 在线历史最多30天',' · Up to 30 days online'))
  const box=document.querySelector('main');box.replaceChildren()
  if(!list.length&&$('edition').value){
@@ -138,7 +191,12 @@ function render(){
  star.textContent=stars.has(r.id)?'★':'☆';star.classList.toggle('mint',stars.has(r.id))
  star.title=L('切换收藏','Toggle saved')
  star.onclick=()=>{if(stars.has(r.id))stars.delete(r.id);else stars.set(r.id,r);save();render()}
- div.append(a,meta);article.append(time,div,star);box.append(article)
+ const group=visibleGroups.get(r.id),badge=document.createElement('span')
+ badge.className='rank '+group.rank.level
+ badge.textContent=group.rank.level+' '+grades[group.rank.level]
+ if(group.rank.symbols.length)meta.textContent+=' · '+group.rank.symbols.join(' / ')
+ if(group.items.length>1)meta.textContent+=' · '+group.items.length+L(' 篇相似报道',' reports')
+ div.append(badge,a,meta);article.append(time,div,star);box.append(article)
  }
  $('more').hidden=list.length<=limit
 }
@@ -163,6 +221,7 @@ function showStory(){
   if(data&&!reader.open)$('count').textContent=L('该新闻不在当前索引中，请从列表重新选择。','Article unavailable. Select another story.')
   return
  }
+ explain(r)
  $('headline').textContent=r.title
  $('byline').textContent=publisher(r.source,en)+'   ·   '+topics[r.topic]+'   ·   '+bj(r.published)+' UTC+8'
  $('bodyText').textContent=r.excerpt||L('该来源没有提供可用摘要，目前仅收录标题。可通过下方链接查看原文。','Only the headline is available. Visit the source for the full story.')
