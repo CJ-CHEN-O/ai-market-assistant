@@ -1,0 +1,29 @@
+name: Public news index
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['news/**', '.github/workflows/news-feed.yml']
+permissions:
+  contents: write
+concurrency: public-news
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: news-data
+          path: export
+      - run: python3 -m unittest discover -s news
+      - run: python3 news/update.py --public export
+      - working-directory: export
+        run: |
+          git add news.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update news index'
+          git push origin HEAD:news-data

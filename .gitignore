@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+/news/data/
+/news/__pycache__/
+news_cache.json
