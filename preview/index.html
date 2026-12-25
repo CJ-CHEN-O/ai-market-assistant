@@ -13,6 +13,18 @@ button,input,select{color:inherit;background:#1c1e23;border:0;font:inherit;borde
 #converter{background:#10191a;border:1px solid #28423e;border-radius:16px;padding:clamp(15px,3vw,30px);margin:24px 0}#fxTitle{margin-top:0}.fxGrid{display:grid;grid-template-columns:1fr 1.4fr auto 1.4fr;gap:12px;align-items:end}.fxGrid label{display:grid;gap:7px;min-width:0;color:#bac9c9;font-size:14px}.fxGrid select,.fxGrid input,#swapFX{width:100%;min-width:0;height:46px;font-size:16px;background:#1e2b2c;color:white}#swapFX,#jumpFX{color:#64e7bb;background:#16302c}#resultFX{display:block;color:#84efcc;font-size:clamp(23px,3vw,34px);font-weight:600;margin:20px 0 4px;overflow-wrap:anywhere}#rateFX{margin-bottom:10px}#converter small{line-height:1.7}@media(max-width:820px){.fxGrid{grid-template-columns:1fr}#swapFX{justify-self:center;width:46px;transform:rotate(90deg)}}
 #hits a{flex-wrap:wrap;gap:6px 12px}#hits span{white-space:nowrap}.commodity{display:flex;align-items:stretch;gap:6px;margin-bottom:8px}#hits .commodity a{flex:1;margin:0;padding:10px}#hits .commodity button{margin:0;color:#6ee8c0;white-space:nowrap}</style>
 <header><b><svg width="32" height="26" viewBox="0 0 32 26"><path d="M1 21L10 9L17 16L29 3M19 3H29V13" fill="none" stroke="#64e7bb" stroke-width="3"/></svg><span id="brand">金融市场助手</span></b><select id="palette" aria-label="涨跌配色 / Colors"><option value="green"></option><option value="red"></option></select><select id="lang" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
+<style>
+#sessions{font-size:14px;color:#d8e1eb;background:#101819;border:1px solid #203232;border-radius:10px;padding:10px 14px}
+#sessions summary{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;cursor:pointer;list-style:none}
+#sessions summary::-webkit-details-marker{display:none}
+#sessionLabel,#sessionToggle{color:#79e8c7;font-weight:600}
+#sessionToggle{margin-left:auto;font-size:13px}#sessionToggle:after{content:"  ⌄"}#sessions[open] #sessionToggle:after{content:"  ⌃"}
+#sessionList>div{display:grid;grid-template-columns:1fr 2fr 2fr;gap:6px;padding:9px 0;border-top:1px solid #253133}
+#sessionList{margin:12px 0 4px}#sessionList span:first-child{color:#9daec0}
+@media(max-width:850px){#sessions{font-size:13px;padding:10px}#sessions summary{gap:6px}#sessionCN,#sessionUS{width:100%;order:2}#sessionList>div{grid-template-columns:1fr}#sessionList span:first-child{color:#79e8c7}}
+</style>
+<details id="sessions"><summary><span id="sessionLabel"></span><span id="sessionCN"></span><span id="sessionUS"></span><span id="sessionToggle"></span></summary><div id="sessionList"></div><small id="sessionNote"></small></details>
+<script src="sessions.js"></script>
 <small id="auto" style="color:#9aaabd;padding:10px 0"></small><nav style="flex-wrap:wrap;row-gap:0"></nav><div class="controls"><span id="filters"></span><button id="jumpFX" hidden></button><input type="search" id="search"></div>
 <div id="hits"></div><section id="chart"></section>
 <div class="scroll"><table><thead></thead><tbody></tbody></table></div><div id="status"></div><div id="backup"></div>
@@ -215,7 +227,11 @@ function convertFX(){
 amount.oninput=src.onchange=dst.onchange=convertFX
 $('#swapFX').onclick=()=>{const tmp=src.value;src.value=dst.value;dst.value=tmp;convertFX()}
 
+function updateSessions(){if(typeof Sessions!=='undefined')Sessions.update(en)}
+setInterval(updateSessions,15000)
+document.addEventListener('visibilitychange',updateSessions)
 function openMarket(i){
+ updateSessions()
  palette.options[0].text=L('绿涨红跌','Green up / Red down')
  palette.options[1].text=L('红涨绿跌','Red up / Green down')
  resetStock()
