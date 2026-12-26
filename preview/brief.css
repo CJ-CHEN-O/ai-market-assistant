@@ -20,3 +20,10 @@
 #voiceList small{display:block;color:#a8bec9;margin:5px 0}
 #voices .voiceEntry small:first-child,#digest .voiceEntry small:first-child{color:#80e3c9}
 .voiceEntry a{font-weight:600}
+.voiceEntry .movement{margin:10px 0 0;padding:10px;border-radius:10px;background:#101c21}
+#voices .movement summary,#digest .movement summary{font-size:14px;color:#83e7cc;cursor:pointer}
+.movement table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.movement td,.movement th{text-align:right;border-bottom:1px solid #29403f;padding:7px 1px}
+.movement td:first-child,.movement th:first-child{text-align:left}
+#voices .movement small,#digest .movement small{font-size:12px;color:#abbfc9;font-weight:400}
+@media(max-width:480px){.movement table{font-size:12px;table-layout:fixed}#voices .movement small,#digest .movement small{font-size:11px}}
