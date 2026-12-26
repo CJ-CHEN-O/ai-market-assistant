@@ -117,6 +117,24 @@
     }
    })
   }else put('p',L('本期暂无符合条件的中文报道，可切换英文查看。','No matching English reports for this edition.'),'lead')
+  if(typeof Voices!=='undefined'){
+   const entries=Voices.collect(start,end,'',L('zh','en'))
+   if(entries.length){
+    put('h3',L('人物言论 · 关注政策与产业','Market voices'))
+    put('small',L('按标题识别，原话及政策落实情况需核对。','Headline matches. Check original statements and implementation.'))
+    const picked=[]
+    for(const g of entries){
+     if(picked.some(x=>x.person.id===g.person.id))continue
+     picked.push(g)
+     const idx=selected.findIndex(x=>g.items.some(i=>i.id===x.row.id))
+     if(idx>=0)link(put('p'),g.person.name+' · '+g.tags.join(' / ')+L(' · 见要闻 ',' · See story ')+(idx+1),'#'+selected[idx].row.id)
+     else Voices.show(root,[g])
+     if(picked.length===3)break
+    }
+    follow.add(L('人物言论 · 核对完整发言、正式文件和执行时间，区分个人观点与已生效决定。','Check full remarks, official documents and effective dates.'))
+   }
+   link(put('p'),L('查看近 7 天人物言论 →','All market voices →'),'?voices=1')
+  }
   put('h3',L('加密资产与美股收盘','Crypto & US closes'))
   quotes(put('div',L('行情加载中…','Loading prices…')),end,lead)
   put('h3',L('现货 ETF 资金','Spot ETF flows'))

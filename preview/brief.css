@@ -13,3 +13,10 @@
 #digest td:first-child,#digest th:first-child{text-align:left}
 #digest th{color:#a4b7c6;font-weight:400}
 #digest .warn{color:#ffd392}
+#voices{padding:13px 16px;border:1px solid #283c42;border-radius:12px;margin-bottom:16px}
+#voices summary{color:#92dde9;font-weight:700}
+#voices select{max-width:100%;margin:10px 0}
+.voiceEntry{border-top:1px solid #263d40;padding:12px 0;line-height:1.55;overflow-wrap:anywhere}
+#voiceList small{display:block;color:#a8bec9;margin:5px 0}
+#voices .voiceEntry small:first-child,#digest .voiceEntry small:first-child{color:#80e3c9}
+.voiceEntry a{font-weight:600}
