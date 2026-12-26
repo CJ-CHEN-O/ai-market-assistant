@@ -67,23 +67,28 @@ const Study=(()=>{
   if(!el('meaning').value)el('meaning').value=finance[special]||meaning||baseMeaning||''
   el('keep').disabled=false
  }
+ function tokens(node,s,r){
+   let i=0
+   for(const m of s.matchAll(/[A-Za-z]+(?:[-’'][A-Za-z]+)*/g)){
+
+    node.append(s.slice(i,m.index))
+    const b=document.createElement('button')
+    b.className='term';b.textContent=m[0];b.lang='en'
+    i=m.index+m[0].length
+    const from=Math.max(0,m.index-140)
+    const example={text:s.slice(from,i+140),start:m.index-from,end:i-from,id:r.id,source:r.source}
+    b.onclick=()=>{window.Reading?.stop();find(m[0],example)}
+    node.append(b)
+   }
+   node.append(s.slice(i))
+ }
  function decorate(r){
   let found=false
   for(const [id,s] of [['headline',r.title],['bodyText',r.excerpt]]){
    if(!s)continue
    const node=el(id);node.replaceChildren()
-   let i=0
-   for(const m of s.matchAll(/[A-Za-z]+(?:[-’'][A-Za-z]+)*/g)){
-    found=true
-    node.append(s.slice(i,m.index))
-    const b=document.createElement('button')
-    b.className='term';b.textContent=m[0];b.lang='en'
-    i=m.index+m[0].length
-    const example={text:s,start:m.index,end:i,id:r.id,source:r.source}
-    b.onclick=()=>find(m[0],example)
-    node.append(b)
-   }
-   node.append(s.slice(i))
+   tokens(node,s,r)
+   found=found||!!node.querySelector('.term')
   }
   el('learnHint').hidden=!found
  }
@@ -161,5 +166,5 @@ const Study=(()=>{
  el('wordSearch').placeholder=L('搜索单词或释义','Search your vocabulary')
  for(const [id,cn,eng] of [['review','复习','Review'],['reveal','显示释义','Reveal'],['known','记住了','Got it'],['again','稍后再练','Again'],['finish','返回单词本','Back to list'],['studyEnglish','读英文','Read English'],['readEnglish','去读英文','Read English'],['learnHint','点击英文单词查释义、听发音','Select a word for meaning and audio'],['bookTitle','我的单词本','My vocabulary'],['exportWords','导出','Export'],['localHint','仅保存在此浏览器，清除网站数据前请导出。','Saved in this browser only. Export before clearing site data.'],['us','▶ 美音','▶ US'],['uk','▶ 英音','▶ UK'],['forget','移除','Remove'],['noteLabel','我的释义','My meaning'],['dismiss','关闭','Close'],['doneWords','关闭','Close']])text(id,L(cn,eng))
  count()
- return {decorate}
+ return {decorate,tokens}
 })()

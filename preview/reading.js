@@ -1,0 +1,179 @@
+'use strict'
+window.Reading=(()=>{
+ const get=id=>document.getElementById(id)
+ const label=(id,zh,english)=>get(id).textContent=L(zh,english)
+ const synth=window.speechSynthesis
+ let current,parts=[],playing=false,paused=false,position=0,speechVersion=0,version=0,controller,engine
+ const rate=get('voiceRate'),accent=get('voiceAccent')
+ for(const x of [0.65,0.8,0.9,1,1.15,1.3,1.5])rate.add(new Option(x+'×',x))
+ rate.value=localStorage.getItem('reader.speed')||'1'
+ accent.add(new Option(L('美音','US'),'en-US'));accent.add(new Option(L('英音','UK'),'en-GB'))
+ accent.value=localStorage.getItem('reader.accent')||'en-US'
+ for(const row of [
+  ['stopVoice','停止','Stop'],['insertLabel','粘贴英文全文','Paste full article'],
+  ['applyFull','开始阅读','Read text'],['restore','恢复新闻摘录','Restore excerpt'],
+  ['inputHelp','粘贴你有权使用的英文正文（不含标题）。关闭详情后清除，收藏单词时仅保存例句。','Paste permitted English text without the headline. Cleared on close. Saved words retain example sentences.'],
+  ['modelHelp','本机英译中 · 首次使用可能需下载语言包，译文仅供参考。','On-device English to Chinese. A language pack may be required. Check translations against the original.']
+ ])label(...row)
+ function sentences(text){
+  if(Intl.Segmenter)return Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(text),x=>x.segment.trim()).filter(Boolean)
+  return text.split(/(?<=[.!?])\s+/).filter(Boolean)
+ }
+ function chunks(text,max){
+  const out=[]
+  for(let s of sentences(text)){
+   while(s.length>max){
+    const cut=s.lastIndexOf(' ',max)
+    const end=cut>max/3?cut:max
+    out.push(s.slice(0,end));s=s.slice(end).trimStart()
+   }
+   if(s)out.push(s)
+  }
+  return out
+ }
+ function controls(){
+  if(!playing)label('readVoice','▶ 全文朗读','▶ Read aloud')
+  else if(paused)label('readVoice','▶ 继续','▶ Resume')
+  else label('readVoice','Ⅱ 暂停','Ⅱ Pause')
+  get('stopVoice').disabled=!playing
+ }
+ function stop(){
+  speechVersion++
+  if(playing){synth.cancel();if(synth.paused)synth.resume()}
+  playing=paused=false
+  get('voiceStatus').textContent=''
+  controls()
+ }
+ function speak(){
+  if(position>=parts.length){stop();label('voiceStatus','朗读完毕','Finished');return}
+  const token=++speechVersion
+  const utter=new SpeechSynthesisUtterance(parts[position])
+  utter.lang=accent.value;utter.rate=Number(rate.value)
+  const voices=synth.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith('en'))
+  utter.voice=voices.find(v=>v.lang===accent.value)||voices[0]||null
+  if(!utter.voice){
+   stop();label('voiceStatus','请安装本地英语语音包。','Install a local English voice.');return
+  }
+  get('voiceStatus').textContent=(position+1)+' / '+parts.length
+  utter.onend=()=>{if(token===speechVersion){position++;if(!paused)speak()}}
+  utter.onerror=()=>{if(token===speechVersion){stop();label('voiceStatus','朗读不可用，请检查设备英语语音包。','Check the English voice on this device.')}}
+  synth.speak(utter)
+ }
+ get('readVoice').onclick=()=>{
+  if(!synth||!window.SpeechSynthesisUtterance){label('voiceStatus','当前浏览器不支持朗读。','Speech unavailable.');return}
+  if(!playing){position=0;playing=true;paused=false;synth.cancel();synth.resume();speak()}
+  else if(paused){paused=false;synth.resume();if(!synth.speaking&&!synth.pending)speak()}
+  else{paused=true;synth.pause()}
+  controls()
+ }
+ get('stopVoice').onclick=stop
+ rate.onchange=accent.onchange=()=>{
+  localStorage.setItem('reader.speed',rate.value);localStorage.setItem('reader.accent',accent.value)
+  if(playing){speechVersion++;synth.cancel();synth.resume();paused=false;speak();controls()}
+ }
+ function cancelTranslation(){
+  version++;controller?.abort();engine?.destroy();engine=null
+  get('translationStatus').textContent=''
+  get('translateAll').disabled=false
+  label('translateAll','全文翻译','Translate to Chinese')
+ }
+ function translations(){return [...get('reader').querySelectorAll('.parallel')]}
+ get('translateAll').onclick=async()=>{
+  const fields=translations()
+  if(fields.every(f=>f.textContent)){
+   const hide=!fields[0].hidden
+   fields.forEach(f=>f.hidden=hide)
+   if(hide)label('translateAll','显示译文','Show Chinese')
+   else label('translateAll','隐藏译文','Hide Chinese')
+   return
+  }
+  const token=++version
+  controller=new AbortController()
+  const signal=controller.signal
+  const button=get('translateAll')
+  button.disabled=true
+  const unavailable=()=>label('translationStatus','当前设备不支持本地英译中。请使用支持 Translator 的桌面版 Chrome，并确认语言包可用。未调用在线翻译。','On-device translation unavailable. Use desktop Chrome with Translator and the English–Chinese pack. No online translation used.')
+  try{
+   if(!window.Translator)return unavailable()
+   const pair={sourceLanguage:'en',targetLanguage:'zh-Hans'}
+   let state=await Translator.availability(pair)
+   if(state==='unavailable'){
+    pair.targetLanguage='zh'
+    state=await Translator.availability(pair)
+   }
+   if(token!==version)return
+   if(state==='unavailable')return unavailable()
+   label('translationStatus','正在准备本地语言包…','Preparing language pack…')
+   const model=await Translator.create({...pair,signal,monitor(m){
+    m.addEventListener('downloadprogress',e=>{if(token===version)get('translationStatus').textContent=L('下载语言包 ','Downloading ')+Math.round(e.loaded*100)+'%'})
+   }})
+   if(token!==version){model.destroy();return}
+   engine=model
+   for(const [i,field] of fields.entries()){
+    if(field.textContent)continue
+    get('translationStatus').textContent=L('正在翻译 ','Translating ')+(i+1)+' / '+fields.length
+    const converted=[]
+    for(const piece of chunks(field.previousElementSibling.textContent,800)){
+     const result=await model.translate(piece,{signal})
+     if(token!==version)return
+     if(!result.trim())throw Error('Empty')
+     converted.push(result)
+    }
+    field.textContent=converted.join('');field.hidden=false
+   }
+   get('translationStatus').textContent=''
+   label('translateAll','隐藏译文','Hide Chinese')
+  }catch(e){
+   if(token===version){
+    label('translationStatus','本地翻译未完成。请检查浏览器语言包、网络或可用空间后重试。','Local translation incomplete. Check the language pack, connection or disk space, then retry.')
+    label('translateAll','重试翻译','Retry')
+   }
+  }finally{
+   if(token===version){engine?.destroy();engine=null;button.disabled=false}
+  }
+ }
+ function paint(r,pasted=false){
+  stop();cancelTranslation()
+  const enabled=editionOf(r)==='en'
+  get('readingTools').hidden=!enabled
+  get('reader').querySelectorAll('.parallel').forEach(x=>x.remove())
+  if(!enabled){Study.decorate(r);return}
+  if(pasted)label('label','个人粘贴的英文正文','Your pasted text')
+  else if(r.excerpt)label('label','来源摘录 · RSS','RSS excerpt')
+  else label('label','仅标题','Headline only')
+  const paragraphs=(r.excerpt||'').split(/\r?\n+/).map(t=>t.trim()).filter(Boolean)
+  parts=[r.title,...paragraphs].flatMap(x=>chunks(x,155))
+  get('scope').textContent=pasted?L('朗读和翻译范围：标题与粘贴正文','Headline and pasted article'):r.excerpt?L('当前范围：标题与站内摘录','Headline and excerpt only'):L('当前范围：仅标题','Headline only')
+  function pair(node,value){
+   node.lang='en';node.replaceChildren()
+   Study.tokens(node,value,r)
+   const zh=document.createElement('span');zh.className='parallel';zh.hidden=true;zh.lang='zh-CN';node.after(zh)
+  }
+  pair(get('headline'),r.title)
+  if(paragraphs.length){
+   const box=get('bodyText');box.replaceChildren()
+   for(const para of paragraphs){
+    const node=document.createElement('span');node.className='para';box.append(node);pair(node,para)
+   }
+  }else get('bodyText').textContent=L('该来源仅收录标题。可粘贴英文正文继续阅读。','Headline only. Paste an article to read more.')
+  get('learnHint').hidden=false
+ }
+ function open(r){
+  label('inputHelp','粘贴你有权使用的英文正文（不含标题）。关闭详情后清除，收藏单词时仅保存附近原文。','Paste English text without the headline. Cleared on close. Saved words retain nearby text.')
+  current=r
+  get('insert').open=false;get('customText').value=''
+  paint(r)
+ }
+ get('applyFull').onclick=()=>{
+  const s=get('customText').value.trim()
+  if(!/[a-z]{2}/i.test(s)||s.length>50000){label('inputHelp','请输入英文正文，最多 50,000 字符。','Enter English text up to 50,000 characters.');return}
+  get('insert').open=false
+  paint({...current,excerpt:s},true)
+ }
+ get('restore').onclick=()=>open(current)
+ get('reader').addEventListener('close',()=>{
+  stop();cancelTranslation();get('customText').value='';get('bodyText').replaceChildren();translations().forEach(node=>node.remove());parts=[];current=null
+ })
+ window.addEventListener('pagehide',stop)
+ return {open,stop}
+})()

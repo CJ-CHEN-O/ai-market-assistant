@@ -39,6 +39,13 @@ nav a,nav select{padding:9px 12px;color:#aeb8c6;background:transparent}nav selec
 #wordList button{display:block;text-align:left;width:100%;background:none;border-top:1px solid #30383e;border-radius:0;color:#79f7ce;overflow-wrap:anywhere}
 #wordList span{display:block;color:#cbd3de;font-size:14px}#keep,#readEnglish{background:#164036;color:#91fadb}#lookup .flex,#words .flex{justify-content:flex-start}
 body:has(dialog[open]){overflow:hidden}
+#readingTools{background:#101a1b;padding:13px;border:1px solid #253b39;border-radius:12px;margin:14px 0}
+#readingTools .flex{justify-content:flex-start;gap:6px;margin-bottom:8px}
+#readingTools button,#readingTools select{font-size:14px;padding:8px 10px}
+#readingTools button:disabled{opacity:.55}#readVoice,#applyFull,#translateAll{background:#174438;color:#99fce0}
+#modelHelp,.para,.parallel:not([hidden]){display:block}#translationStatus,#voiceStatus{color:#ffd395}
+#customText{display:block;width:100%;font:inherit;color:inherit;background:#141a20;border:1px solid #395453;padding:12px;border-radius:7px;margin:10px 0}
+#insert{margin-top:6px}.parallel{font-size:17px;line-height:1.8;color:#b2ebdc;background:#162725;border-radius:8px;padding:12px;margin:8px 0 16px}.para+.parallel+.para{margin-top:14px}
 </style>
 <header><a href="./"><b><span class="mint">↗</span> <span id="brand">金融市场助手</span></b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
 <div class="flex"><h1></h1><button id="studyEnglish"></button><button id="openBook"></button><button id="refresh"></button></div>
@@ -51,6 +58,13 @@ body:has(dialog[open]){overflow:hidden}
 <p id="count"></p><main></main><button id="more" hidden></button>
 <dialog id="reader" aria-labelledby="headline">
 <div class="flex"><button id="close" autofocus></button><button id="bookmark"></button></div>
+<section id="readingTools" hidden>
+<div class="flex"><button id="readVoice"></button><button id="stopVoice"></button><select id="voiceRate" aria-label="语速 / Speed"></select><select id="voiceAccent" aria-label="发音 / Accent"></select><button id="translateAll"></button></div>
+<small id="scope"></small> <small id="voiceStatus" role="status"></small>
+<div id="translationStatus" role="status"></div>
+<small id="modelHelp"></small>
+<details id="insert"><summary id="insertLabel"></summary><p id="inputHelp"></p><textarea rows="5" id="customText" spellcheck="false" aria-labelledby="insertLabel"></textarea><div class="flex"><button id="applyFull"></button><button id="restore"></button></div></details>
+</section>
 <p id="learnHint" hidden></p><h2 id="headline"></h2><div id="byline"></div><details id="reason"><summary id="why"></summary><p id="weights"></p></details><div class="mint" id="label"></div>
 <p id="bodyText"></p><div id="related"></div><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
 <dialog id="words" aria-labelledby="bookTitle"><div class="flex"><h2 id="bookTitle"></h2><button id="doneWords" onclick="document.getElementById('words').close()"></button></div>
@@ -78,7 +92,7 @@ for(const [name,host] of Object.entries(sites)){
  const a=document.createElement('a');a.href='https://'+host;a.target='_blank';a.rel='noopener noreferrer';a.textContent=publisher(name,en)+' ↗';$('links').append(a)
 }
 for(const [key,label] of [['',L('全部语言','All languages')],['zh',L('中文原文','Chinese')],['en',L('英文原文','English')]])$('edition').add(new Option(label,key))
-$('edition').value=en?'en':'zh'
+$('edition').value=new URLSearchParams(location.search).get('read')==='en'?'en':en?'en':'zh'
  $('brand').textContent=L('金融市场助手','Market Assistant')
  document.title=L('全球财经资讯 · 金融市场助手','Financial news · Market Assistant')
  const topics={all:L('全部','All'),macro:L('宏观经济','Economy'),crypto:L('加密货币','Crypto'),china:L('A股','A-shares'),forex:L('外汇','Forex'),policy:L('监管政策','Policy'),stocks:L('美股','US stocks'),world:L('全球商业','Business')}
@@ -228,7 +242,7 @@ $('close').onclick=()=>{
  else{history.replaceState(null,'',location.pathname+location.search);reader.close()}
 }
 reader.oncancel=e=>{e.preventDefault();$('close').click()}
-</script><script src="study.js"></script><script>
+</script><script src="study.js?v=reader1"></script><script src="reading.js"></script><script>
 function showStory(){
  const id=location.hash.slice(1)
  if(!id){if(reader.open)reader.close();return}
@@ -254,7 +268,7 @@ function showStory(){
  read.add(id)
  const anchor=document.querySelector('article a[href="#'+CSS.escape(id)+'"]')
  if(anchor)anchor.className='read'
- if(typeof Study!=='undefined')Study.decorate(r)
+ if(window.Reading)Reading.open(r);else if(typeof Study!=='undefined')Study.decorate(r)
  if(!reader.open){reader.showModal();reader.scrollTop=0}
  save()
 }
