@@ -75,8 +75,12 @@ function widget(id,type,options){
 }
 const feedCache=new Map()
 async function remote(url){
- const response=await fetch(url,{signal:AbortSignal.timeout(4200),cache:'no-store'})
- if(!response.ok)throw Error()
+ let response
+ try{response=await fetch(url,{signal:AbortSignal.timeout(4200),cache:'no-store'})}catch{}
+ if(!response?.ok&&url.startsWith('https://raw.githubusercontent.com/')&&url.includes('?v=')){
+  response=await fetch(url.split('?')[0],{signal:AbortSignal.timeout(4200)})
+ }
+ if(!response?.ok)throw Error()
  return response.json()
 }
 async function getData(path){
@@ -128,7 +132,10 @@ async function quotes(v){
  pending=-1
  data=data.map((x,i)=>rows[i]?.t>x?.t||(!x&&rows[i]?.t)?{...rows[i],live:false}:x)
  const live=data.filter(x=>x?.live).length
- $('#auto').textContent=(live?'Coinbase '+live+'/3 · ':'')+(m===2?L('每 5 秒查询价格','Price check every 5s'):L('每分钟检查行情','Quotes checked every minute'))+L(' · 后台约每 5 分钟更新，可能延迟 · 资讯每 10 分钟检查',' · Feed targets 5 min, delays possible · News checked every 10 min')
+ const age=result?.time?Math.max(0,Math.floor((Date.now()-result.time)/60000)):null
+ const fileAge=age===null?L('备用数据','Fallback data'):L('行情文件更新于 ','Feed updated ')+age+L(' 分钟前',' min ago')
+ $('#auto').textContent=(live?'Coinbase '+live+'/3 · ':'')+(m===2?L('每 5 秒查询价格','Price check every 5s'):L('每分钟检查行情','Quotes checked every minute'))+' · '+fileAge+L(' · 以各行报价时间为准',' · Check quote timestamps')
+ $('#auto').style.color=age===null||age>15?'#ffd392':''
  if(v!==version)return
  rows=groups[m].map((name,i)=>({name,s:name.split(' ')[0],...data[i]}))
  if(m===3){fx.dataset.ready=1;convertFX()}

@@ -52,7 +52,7 @@
    const rec=await Review.fetchPrice(i)
    const s=Review.evaluate(i,end*1000,rec)
    const last=s.series.filter(x=>x.t<=end*1000&&x.price).at(-1)
-   if(!last||end-last.t/1000>(i>=6?2*H:5*D))return null
+   if(!last||(i>=6?last.t!==end*1000:end-last.t/1000>5*D))return null
    const ref=i>=6?prev(end)*1000:s.series[s.series.indexOf(last)-1]?.t
    const base=s.series.find(x=>x.t===ref)?.price
    return {last,change:base?(last.price/base-1)*100:null,cached:rec[2]}
@@ -77,6 +77,35 @@
    const [name,c]=moves.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0]
    node(parent,'p',L('三币中涨跌幅绝对值最大的是 ','Largest absolute move among the three: ')+name+' '+(c>0?'+':'')+c.toFixed(2)+'%','lead')
   }
+ }
+ async function macro(parent,end){
+  const path=remote.replace('news-data/','market-data/')+'macro.json'
+  const db={}
+  for(const url of [path+'?v='+Math.floor(Date.now()/300000),path,'macro-cache.json']){
+   try{
+    const res=await fetch(url,{signal:AbortSignal.timeout(4000)})
+    if(!res.ok)continue
+    for(const [key,v] of Object.entries(await res.json())){
+     if(v.points?.length&&(!db[key]||db[key].checked<v.checked))db[key]={...v,backup:url==='macro-cache.json'}
+    }
+    if(['DX-Y.NYB','^TNX','BZ=F'].every(k=>db[k]?.checked>Date.now()-1800000))break
+   }catch{}
+  }
+  parent.replaceChildren()
+  const add=table(parent,L(['指标','参考值','期内变化','取价时间'],['Indicator','Value','Change','UTC+8']))
+  for(const [key,name] of [['DX-Y.NYB',L('美元指数','DXY')],['^TNX',L('美债10年','US 10Y')],['BZ=F',L('布油期货','Brent')]]){
+   const series=db[key],points=series?.points.filter(([t,p])=>t<=end&&p>0)||[]
+   const last=points.at(-1),start=points.filter(([t])=>t<=prev(end)).at(-1)
+   if(!last||end-last[0]>5*D){add([name,'—','—','—']);continue}
+   const yieldRate=key==='^TNX'
+   let delta='—'
+   if(start&&last[0]>start[0]&&prev(end)-start[0]<=H&&end-last[0]<=H){
+    const value=yieldRate?(last[1]-start[1])*100:(last[1]/start[1]-1)*100
+    delta=(value>0?'+':'')+value.toFixed(yieldRate?1:2)+(yieldRate?L('基点','bp'):'%')
+   }
+   add([name,(key==='BZ=F'?'$':'')+last[1].toFixed(yieldRate?3:2)+(yieldRate?'%':''),delta,dates(last[0])+(series.backup?' *':'')])
+  }
+  node(parent,'small',L('Yahoo Finance · 截稿前最近小时线开盘价，布油单位为美元/桶。任一端报价相距超过 1 小时则不计算变化。— 为缺失，* 为备用快照。','Yahoo Finance · Latest hourly opens by cutoff. Brent in USD/bbl. Changes require both quotes within one hour of targets. — unavailable, * snapshot.'))
  }
  function renderBrief(){
   if(!box.open)return
@@ -137,6 +166,8 @@
   }
   put('h3',L('加密资产与美股收盘','Crypto & US closes'))
   quotes(put('div',L('行情加载中…','Loading prices…')),end,lead)
+  put('h3',L('美元、利率与能源','Dollar, rates & energy'))
+  macro(put('div',L('读取宏观行情…','Loading macro quotes…'),'macroQuotes'),end)
   put('h3',L('现货 ETF 资金','Spot ETF flows'))
   put('p',L('BTC、ETH、SOL 完整净流量未接入，不能据此判断资金方向。','Complete BTC, ETH and SOL net flows are unavailable.'))
   link(root,L('核对 Farside 比特币数据 ↗','Check Farside BTC ↗'),'https://farside.co.uk/btc/')

@@ -58,7 +58,7 @@ body:has(dialog[open]){overflow:hidden}
 <div class="flex"><h1></h1><button id="studyEnglish"></button><button id="launchLibrary"></button><button id="openBook"></button><button id="refresh"></button></div>
 <details id="brief"><summary></summary><select aria-label="期次 · Edition"></select><div id="digest"></div></details>
 <details id="voices"><summary></summary><select aria-label="人物 · Speaker"></select> <select aria-label="语言 · Language"></select><div id="voiceList"></div></details>
-<script defer src="voices.js?v=moves1"></script><script defer src="brief.js?v=people1"></script><link rel="stylesheet" href="brief.css?v=moves1">
+<script defer src="voices.js?v=moves1"></script><script defer src="brief.js?v=macro1"></script><link rel="stylesheet" href="brief.css?v=moves1">
 <details><summary id="state"></summary><div id="health"></div></details>
 <details style="margin-top:9px"><summary id="sites"></summary><div class="flex" id="links"></div></details>
 <nav></nav>
@@ -312,9 +312,10 @@ async function refresh(){
  window.dispatchEvent(new Event("newsloaded"))
  if(!data){if(location.hash&&!reader.open)showStory();$('state').textContent=L('无法连接，请重试','Offline. Try again.');render();return}
  const entries=Object.entries(data.sources),ok=entries.filter(([,v])=>!v.error).length
+ const age=Math.max(0,Math.floor((Date.now()/1000-data.checked)/60))
  const stale=offline||!ok||Date.now()/1000-data.checked>1800
  $('state').classList.toggle('warn',stale)
- $('state').textContent=(stale?L('缓存可能过期 · ','Possibly stale · '):'')+L('来源状态 ','Sources ')+ok+'/'+entries.length+L(' · 上次检查 ',' · Checked ')+bj(data.checked)+' UTC+8'
+ $('state').textContent=(stale?L('缓存可能过期 · ','Possibly stale · '):'')+L('来源状态 ','Sources ')+ok+'/'+entries.length+L(' · 上次检查 ',' · Checked ')+bj(data.checked)+' UTC+8 · '+age+L(' 分钟前',' min ago')
  const src=$('source'),previous=src.value;src.replaceChildren(new Option(L('全部来源','All sources'),''))
  $('health').replaceChildren()
  for(const [name,v] of entries){
