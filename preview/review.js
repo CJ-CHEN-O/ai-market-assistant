@@ -194,5 +194,5 @@ const Review=(()=>{
   const selected=Object.entries({BTC:6,ETH:7,SOL:8,IXIC:4,SPX:5}).find(([k])=>symbols.includes(k))
   document.getElementById('reviewSlot').replaceChildren(panel(r.published*1000,selected?.[1]??(r.topic==='china'?0:r.topic==='stocks'?4:6),true))
  }
- return {article,panel,evaluate}
+ return {article,panel,evaluate,fetchPrice}
 })()
