@@ -7,7 +7,7 @@ const Library=(()=>{
  let current=null
  const texts={
   launchLibrary:['知识库','Library'],libTitle:['个人知识库','Research library'],libEnd:['关闭','Close'],
-  libTip:['笔记和收藏仅保存在当前浏览器，清除数据或换设备前请导出。','Stored only in this browser. Export before clearing data or changing devices.'],
+  libTip:['备份包括笔记、收藏、单词和例句。文件未加密，请妥善保存。导入只新增，保留本机已有内容。','Unencrypted backup of notes, bookmarks, vocabulary and examples. Keep it private. Imports preserve local entries.'],
   backup:['导出备份','Export'],restoreLib:['导入备份','Import'],libReset:['重置','Reset'],
   removeNote:['删除笔记','Delete note'],noteLabelText:['我的笔记','My notes'],
   tagLabel:['标签（逗号分隔）','Tags (comma separated)'],notesTip:['自动保存在本机，取消收藏不会删除笔记。','Saved locally. Removing a bookmark keeps your notes.']
@@ -21,9 +21,10 @@ const Library=(()=>{
  ;[...Priority.assets,'SSE','SZSE','ChiNext','DJI'].forEach(asset=>$('libAsset').add(new Option(asset,asset)))
  function tags(value){return [...new Set(value.split(/[,，、\n]+/).map(x=>x.trim().replace(/^#+/,'')).filter(Boolean))]}
  function entries(){return new Map([...stars,...Array.from(notes,([id,n])=>[id,n.article])])}
+ function vocab(k){return new Map(JSON.parse(localStorage.getItem('market.'+k)||'[]'))}
  function badge(){
   $('launchLibrary').textContent=L('知识库','Library')+' · '+entries().size
-  $('backup').disabled=!entries().size
+  $('backup').disabled=!entries().size&&!vocab("words").size
  }
  function write(next){
   try{
@@ -113,7 +114,9 @@ const Library=(()=>{
  $('libEnd').onclick=()=>dlg.close()
  $('reader').addEventListener('close',()=>{current=null;if(dlg.open)update()})
  $('backup').onclick=()=>{
-  const file={format:'market-library-1',articles:[...entries().values()].map(article=>({
+  const examples=vocab('examples')
+  const words=[...vocab('words')].map(([word,meaning])=>({word,meaning,example:examples.get(word)}))
+  const file={format:'market-library-2',words,articles:[...entries().values()].map(article=>({
    article,saved:stars.has(article.id),body:notes.get(article.id)?.body||'',tags:notes.get(article.id)?.tags||[],updated:notes.get(article.id)?.updated||0
   }))}
   const a=document.createElement('a')
@@ -139,7 +142,17 @@ const Library=(()=>{
   try{
    if(file.size>12000000)throw Error()
    const payload=JSON.parse(await file.text())
-   if(payload.format!=='market-library-1'||!Array.isArray(payload.articles))throw Error()
+   if(!['market-library-1','market-library-2'].includes(payload.format)||!Array.isArray(payload.articles))throw Error()
+   const words=vocab('words'),examples=vocab('examples'),before=words.size
+   const incoming=payload.format==='market-library-2'?payload.words:[]
+   if(!Array.isArray(incoming))throw Error()
+   for(const {word,meaning,example:e} of incoming){
+    if(typeof word!=='string'||!/^[a-z]+(?:[-'][a-z]+)*$/.test(word)||typeof meaning!=='string'||!meaning.trim()||meaning.length>20000)throw Error()
+    if(e!=null&&(typeof e.text!=='string'||e.text.length>50000||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<0||e.end<=e.start||e.end>e.text.length||typeof e.source!=='string'||typeof e.id!=='string'))throw Error()
+    if(words.has(word))continue
+    words.set(word,meaning)
+    if(e)examples.set(word,{text:e.text,start:e.start,end:e.end,id:e.id,source:e.source})
+   }
    const merged=new Map(notes),added=new Map(stars)
    let skipped=0
    for(const x of payload.articles){
@@ -150,15 +163,25 @@ const Library=(()=>{
     merged.set(id,{article,body:x.body,tags:x.tags,updated:x.updated})
    }
    const counts=L('新增收藏 ','New bookmarks ')+(added.size-stars.size)+L('，新增笔记 ',' · New notes ')+(merged.size-notes.size)+L('，保留本地笔记 ',' · Kept local notes ')+skipped
-   if(!confirm(counts+L('。确认合并？',' · Merge?')))return
-   const old=localStorage.getItem('news.stars')
-   localStorage.setItem('news.stars',JSON.stringify([...added]))
-   if(!write(merged)){
-    if(old===null)localStorage.removeItem('news.stars');else localStorage.setItem('news.stars',old)
-    throw Error()
+   const totals=counts+L('，新增单词 ',' · New words ')+(words.size-before)
+   if(!confirm(totals+L('。确认合并？',' · Merge?')))return
+   const changes=[['news.stars',added]]
+   if(words.size>before)changes.push(['market.words',words],['market.examples',examples])
+   const undo=[]
+   try{
+    for(const [k,v] of changes){
+     const old=localStorage.getItem(k)
+     localStorage.setItem(k,JSON.stringify([...v]))
+     undo.push([k,old])
+    }
+    if(!write(merged))throw Error()
+   }catch(err){
+    for(const [k,v] of undo.reverse())if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    throw err
    }
+   window.dispatchEvent(new Event('vocabmerged'))
    for(const [id,a] of added)stars.set(id,a)
-   msg.textContent=counts
+   msg.textContent=totals
    update();render()
   }catch{msg.textContent=L('导入失败，请检查备份格式或本机存储空间。','Import failed. Check backup format or storage space.')}
  }

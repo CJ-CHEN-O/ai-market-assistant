@@ -107,6 +107,25 @@
   }
   node(parent,'small',L('Yahoo Finance · 截稿前最近小时线开盘价，布油单位为美元/桶。任一端报价相距超过 1 小时则不计算变化。— 为缺失，* 为备用快照。','Yahoo Finance · Latest hourly opens by cutoff. Brent in USD/bbl. Changes require both quotes within one hour of targets. — unavailable, * snapshot.'))
  }
+ function flows(end){
+  const days=[]
+  for(let i=0;i<14&&days.length<5;i++){
+   const day=bj(end-i*D).slice(0,10)
+   if(Sessions.session(1,day,true).close<=end*1000)days.push(day)
+  }
+  const coins=['BTC','ETH','SOL'],db=data?.flows||{}
+  node(root,'small',L('美国交易日 · 百万美元 · 正数流入，负数流出。显示最新修订值，可能晚于本期截稿。','US sessions · USD millions · Positive inflow, negative outflow. Latest revisions may postdate the brief.'))
+  const add=table(root,[L('交易日','Session'),...coins])
+  for(const day of days)add([day.slice(5),...coins.map(c=>{
+   const v=db[c]?.values?.[day]
+   return Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1):'—'
+  })])
+  const times=coins.map(c=>db[c]?.checked).filter(Boolean)
+  node(root,'small',L('— 表示缺失或待核实。','— missing or unverified. ')+(times.length?L('最早检查时间 ','Oldest check ')+bj(Math.min(...times))+' UTC+8':''))
+  if(!days.length||times.length<3||coins.some(c=>db[c]?.error||Date.now()/1000-db[c]?.checked>7200))node(root,'small',L('部分来源延迟或不可用，请核对原表。','Some feeds delayed or unavailable. Check original tables.'),'warn')
+  root.append('Farside Investors · ')
+  for(const coin of coins)link(root,coin+' ↗  ','https://farside.co.uk/'+coin.toLowerCase()+'/')
+ }
  function renderBrief(){
   if(!box.open)return
   const end=+pick.value,start=prev(end)
@@ -169,8 +188,7 @@
   put('h3',L('美元、利率与能源','Dollar, rates & energy'))
   macro(put('div',L('读取宏观行情…','Loading macro quotes…'),'macroQuotes'),end)
   put('h3',L('现货 ETF 资金','Spot ETF flows'))
-  put('p',L('BTC、ETH、SOL 完整净流量未接入，不能据此判断资金方向。','Complete BTC, ETH and SOL net flows are unavailable.'))
-  link(root,L('核对 Farside 比特币数据 ↗','Check Farside BTC ↗'),'https://farside.co.uk/btc/')
+  flows(end)
   put('h3',L('未来 48 小时','Next 48 hours')+' · '+dates(end+2*D)+L(' 前',' cutoff'))
   events(put('div',L('读取日历中…','Loading calendar…')),end)
   put('h3',L('杠杆风险试算','Leverage scenarios'))

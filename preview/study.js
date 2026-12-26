@@ -21,7 +21,7 @@ const Study=(()=>{
   try{
    localStorage.setItem('market.words',JSON.stringify([...book]))
    localStorage.setItem('market.examples',JSON.stringify([...examples]))
-   count();return true
+   count();if(typeof Library!=='undefined')Library.badge();return true
   }catch{text('feedback',L('保存失败，请检查浏览器存储空间。','Save failed. Check browser storage.'));return false}
  }
  const say=(word,lang)=>{
@@ -200,5 +200,6 @@ const Study=(()=>{
  el('wordSearch').placeholder=L('搜索单词或释义','Search your vocabulary')
  for(const [id,cn,eng] of [['review','复习','Review'],['reveal','显示释义','Reveal'],['known','记住了','Got it'],['again','稍后再练','Again'],['finish','返回单词本','Back to list'],['studyEnglish','读英文','Read English'],['readEnglish','去读英文','Read English'],['learnHint','点击英文单词查释义、听发音','Select a word for meaning and audio'],['bookTitle','我的单词本','My vocabulary'],['exportWords','导出','Export'],['localHint','仅保存在此浏览器，清除网站数据前请导出。','Saved in this browser only. Export before clearing site data.'],['us','▶ 美音','▶ US'],['uk','▶ 英音','▶ UK'],['forget','移除','Remove'],['noteLabel','我的释义','My meaning'],['dismiss','关闭','Close'],['doneWords','关闭','Close']])text(id,L(cn,eng))
  count()
+ window.addEventListener('vocabmerged',()=>{book=load('words');examples=load('examples');count()})
  return {decorate,tokens}
 })()
