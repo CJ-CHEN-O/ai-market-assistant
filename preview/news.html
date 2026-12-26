@@ -94,7 +94,7 @@ body:has(dialog[open]){overflow:hidden}
 <p id="special"></p><p id="general"></p><button id="tryWord" hidden></button><p id="sentence" lang="en"></p>
 <label id="noteLabel" for="meaning"></label><textarea id="meaning" rows="2" maxlength="800"></textarea>
 <div class="flex"><button id="keep"></button><button id="forget"></button><small><a href="lex/LICENSE.txt" target="_blank" rel="noopener">ECDICT · MIT ↗</a></small></div><p id="feedback" role="status"></p></dialog>
-<script src="priority.js"></script><script src="topics.js?v=lang1"></script><script>
+<script src="fresh.js?v=11"></script><script src="priority.js"></script><script src="topics.js?v=lang1"></script><script>
 const $=id=>document.getElementById(id), en=localStorage.getItem('market.language')==='en',L=(a,b)=>en?b:a
 const local=['localhost','127.0.0.1'].includes(location.hostname)
 document.documentElement.lang=en?'en':'zh-CN'
@@ -299,22 +299,17 @@ async function refresh(){
  if($('refresh').disabled)return
  $('refresh').disabled=true
  try{
- const url=local?'data/news.json':'https://raw.githubusercontent.com/CJ-CHEN-O/ai-market-assistant/news-data/news.json'
- let res
- try{res=await fetch(url+'?v='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(7000)})}catch{}
- if(!res?.ok)res=await fetch(url,{signal:AbortSignal.timeout(7000)})
- if(!res.ok)throw Error()
- const next=await res.json()
- if(!next.items||!next.sources||next.checked<(data?.checked||0))throw Error()
- data=next;offline=false
- try{localStorage.setItem('news.cache',JSON.stringify({...data,items:data.items.slice(0,1200)}))}catch{}
- }catch{offline=true;data??=JSON.parse(localStorage.getItem('news.cache')||'null')}
+ const next=window.Fresh?await Fresh.news():await (await fetch(local?'data/news.json':'https://raw.githubusercontent.com/CJ-CHEN-O/ai-market-assistant/news-data/news.json',{cache:'no-store'})).json()
+ if(!next.items||!next.sources||!Number.isFinite(next.checked))throw Error()
+ if(next.checked<(data?.checked||0))throw Error()
+ data=next;offline=!!next.fromCache
+ }catch{offline=true;try{data??=JSON.parse(localStorage.getItem('news.cache')||'null')}catch{}}
  finally{$('refresh').disabled=false}
  window.dispatchEvent(new Event("newsloaded"))
  if(!data){if(location.hash&&!reader.open)showStory();$('state').textContent=L('无法连接，请重试','Offline. Try again.');render();return}
  const entries=Object.entries(data.sources),ok=entries.filter(([,v])=>!v.error).length
  const age=Math.max(0,Math.floor((Date.now()/1000-data.checked)/60))
- const stale=offline||!ok||Date.now()/1000-data.checked>1800
+ const stale=offline||!ok||Date.now()/1000-data.checked>900
  $('state').classList.toggle('warn',stale)
  $('state').textContent=(stale?L('缓存可能过期 · ','Possibly stale · '):'')+L('来源状态 ','Sources ')+ok+'/'+entries.length+L(' · 上次检查 ',' · Checked ')+bj(data.checked)+' UTC+8 · '+age+L(' 分钟前',' min ago')
  const src=$('source'),previous=src.value;src.replaceChildren(new Option(L('全部来源','All sources'),''))
@@ -329,6 +324,6 @@ async function refresh(){
 $('refresh').onclick=refresh
 $('state').textContent=L('正在加载…','Loading…')
 if(new URLSearchParams(location.search).get('library')==='1'&&!location.hash)$('launchLibrary').click()
-refresh();setInterval(()=>{if(!document.hidden)refresh()},600000)
-document.onvisibilitychange=()=>{if(!document.hidden)refresh()}
+refresh();setInterval(()=>{if(!document.hidden)refresh()},180000)
+window.Fresh?.resume(refresh)
 </script></html>
