@@ -64,6 +64,9 @@ def update(public=None):
     if not items and old.get('items'):
         items = old['items']
     data = dict(version=2, checked=now, sources=status, items=items)
+    if public:
+        from flows import collect as etf_totals
+        data["flows"] = etf_totals(old.get("flows", {}), now)
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
     tmp.replace(path)
