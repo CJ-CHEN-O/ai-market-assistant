@@ -31,6 +31,51 @@ window.Reading=(()=>{
   }
   return out
  }
+ let marked=[]
+ function highlight(words=[]){
+  if(words.length===1&&marked.length===1&&marked[0]===words[0])return
+  for(const el of marked)el.classList.remove('voiceWord','voicePhrase')
+  marked=words
+  for(const el of words)el.classList.add(words.length===1?'voiceWord':'voicePhrase')
+  if(!words.length)return
+  const reader=get('reader'),box=reader.getBoundingClientRect(),rect=words[0].getBoundingClientRect()
+  if(rect.top<box.top+32||rect.bottom>box.bottom-48)
+   reader.scrollTop+=rect.top-box.top-box.height*.4
+ }
+ function indexSpeech(node,value){
+  // Retain dictionary buttons. Wrap numbers and plain text if the dictionary failed.
+  for(const child of [...node.childNodes]){
+   if(child.nodeType!==Node.TEXT_NODE)continue
+   const text=child.data,frag=document.createDocumentFragment()
+   let cursor=0
+   for(const m of text.matchAll(/[A-Za-z]+(?:[-’'][A-Za-z]+)*|[$€£¥]?\d+(?:[.,]\d+)*%?/g)){
+    const span=document.createElement('span')
+    span.textContent=m[0]
+    frag.append(text.slice(cursor,m.index),span)
+    cursor=m.index+m[0].length
+   }
+   if(cursor){frag.append(text.slice(cursor));child.replaceWith(frag)}
+  }
+  const words=[]
+  let offset=0
+  for(const el of node.childNodes){
+   const end=offset+el.textContent.length
+   if(el.nodeType===Node.ELEMENT_NODE)words.push({el,start:offset,end})
+   offset=end
+  }
+  let cursor=0,i=0
+  for(const text of chunks(value,155)){
+   const start=value.indexOf(text,cursor)
+   cursor=start+text.length
+   const tokens=[]
+   while(i<words.length&&words[i].start<cursor){
+    tokens.push(words[i])
+    if(words[i].end>cursor)break
+    i++
+   }
+   parts.push({text,start,tokens})
+  }
+ }
  function controls(){
   if(!playing)label('readVoice','▶ 全文朗读','▶ Read aloud')
   else if(paused)label('readVoice','▶ 继续','▶ Resume')
@@ -39,6 +84,7 @@ window.Reading=(()=>{
  }
  function stop(){
   speechVersion++
+  highlight()
   if(playing){synth.cancel();if(synth.paused)synth.resume()}
   playing=paused=false
   get('voiceStatus').textContent=''
@@ -47,7 +93,18 @@ window.Reading=(()=>{
  function speak(){
   if(position>=parts.length){stop();label('voiceStatus','朗读完毕','Finished');return}
   const token=++speechVersion
-  const utter=new SpeechSynthesisUtterance(parts[position])
+  const {text,start,tokens}=parts[position]
+  const utter=new SpeechSynthesisUtterance(text)
+  let precise=false
+  utter.onstart=()=>{
+   if(token===speechVersion&&!precise)highlight(tokens.map(w=>w.el))
+  }
+  utter.onboundary=e=>{
+   if(token!==speechVersion||paused||e.name==='sentence'||!Number.isInteger(e.charIndex))return
+   const offset=start+e.charIndex
+   const word=tokens.find(w=>w.end>offset)
+   if(word){precise=true;highlight([word.el])}
+  }
   utter.lang=accent.value;utter.rate=Number(rate.value)
   const voices=synth.getVoices().filter(v=>v.localService&&v.lang.toLowerCase().startsWith('en'))
   utter.voice=voices.find(v=>v.lang===accent.value)||voices[0]||null
@@ -153,12 +210,13 @@ window.Reading=(()=>{
   else if(r.excerpt)label('label','来源摘录 · RSS','RSS excerpt')
   else label('label','仅标题','Headline only')
   const paragraphs=(r.excerpt||'').split(/\r?\n+/).map(t=>t.trim()).filter(Boolean)
-  parts=[r.title,...paragraphs].flatMap(x=>chunks(x,155))
+  parts=[]
   get('scope').textContent=pasted?L('朗读和翻译范围：标题与粘贴正文','Headline and pasted article'):r.excerpt?L('当前范围：标题与站内摘录','Headline and excerpt only'):L('当前范围：仅标题','Headline only')
   function pair(node,value){
    node.lang='en';node.replaceChildren()
    if(typeof Study==='undefined')node.textContent=value
    else Study.tokens(node,value,r)
+   indexSpeech(node,value)
    const zh=document.createElement('span');zh.className='parallel';zh.hidden=true;zh.lang='zh-CN';node.after(zh)
   }
   pair(get('headline'),r.title)

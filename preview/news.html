@@ -40,7 +40,7 @@ nav a,nav select{padding:9px 12px;color:#aeb8c6;background:transparent}nav selec
 #wordList button{display:block;text-align:left;width:100%;background:none;border-top:1px solid #30383e;border-radius:0;color:#79f7ce;overflow-wrap:anywhere}
 #wordList span{display:block;color:#cbd3de;font-size:14px}#keep,#readEnglish{background:#164036;color:#91fadb}#lookup .flex,#words .flex{justify-content:flex-start}
 body:has(dialog[open]){overflow:hidden}
-#readingTools{background:#101a1b;padding:13px;border:1px solid #253b39;border-radius:12px;margin:14px 0}
+#reader .voiceWord{color:#06211c;background:#65f3cf;border-radius:4px;box-shadow:0 0 0 2px #65f3cf}#reader .voicePhrase{background:#20483f;color:#e1fff7;border-radius:3px}#readingTools{background:#101a1b;padding:13px;border:1px solid #253b39;border-radius:12px;margin:14px 0}
 #readingTools .flex{justify-content:flex-start;gap:6px;margin-bottom:8px}
 #readingTools button,#readingTools select{font-size:14px;padding:8px 10px}
 #readingTools button:disabled{opacity:.55}#readVoice,#applyFull,#translateAll{background:#174438;color:#99fce0}
@@ -258,7 +258,7 @@ $('close').onclick=()=>{
  else{history.replaceState(null,'',location.pathname+location.search);reader.close()}
 }
 reader.oncancel=e=>{e.preventDefault();$('close').click()}
-</script><script src="library.js?v=review1"></script><script src="language.js"></script><script src="study.js?v=context2" onerror="const retry=document.createElement('script');retry.src='study.js?v=retry';this.after(retry)"></script><script src="reading.js?v=review2"></script><script>
+</script><script src="library.js?v=review1"></script><script src="language.js"></script><script src="study.js?v=context2" onerror="const retry=document.createElement('script');retry.src='study.js?v=retry';this.after(retry)"></script><script src="reading.js?v=follow1"></script><script>
 function showStory(){
  const id=location.hash.slice(1)
  if(!id){if(reader.open)reader.close();return}
