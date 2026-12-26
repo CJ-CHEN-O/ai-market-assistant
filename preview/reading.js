@@ -148,7 +148,7 @@ window.Reading=(()=>{
   const enabled=editionOf(r)==='en'
   get('readingTools').hidden=!enabled
   get('reader').querySelectorAll('.parallel').forEach(x=>x.remove())
-  if(!enabled){Study.decorate(r);return}
+  if(!enabled){if(typeof Study!=='undefined')Study.decorate(r);return}
   if(pasted)label('label','个人粘贴的英文正文','Your pasted text')
   else if(r.excerpt)label('label','来源摘录 · RSS','RSS excerpt')
   else label('label','仅标题','Headline only')
@@ -157,7 +157,8 @@ window.Reading=(()=>{
   get('scope').textContent=pasted?L('朗读和翻译范围：标题与粘贴正文','Headline and pasted article'):r.excerpt?L('当前范围：标题与站内摘录','Headline and excerpt only'):L('当前范围：仅标题','Headline only')
   function pair(node,value){
    node.lang='en';node.replaceChildren()
-   Study.tokens(node,value,r)
+   if(typeof Study==='undefined')node.textContent=value
+   else Study.tokens(node,value,r)
    const zh=document.createElement('span');zh.className='parallel';zh.hidden=true;zh.lang='zh-CN';node.after(zh)
   }
   pair(get('headline'),r.title)
