@@ -2,7 +2,7 @@
 import datetime as dt
 import html
 import re
-import urllib.request
+import subprocess
 from decimal import Decimal
 
 
@@ -35,14 +35,14 @@ def collect(previous, now):
     out = dict(previous)
     for coin in ('BTC', 'ETH', 'SOL'):
         old = out.get(coin, {})
-        if now-old.get('checked', 0) < 3600:
+        if now-old.get('checked', 0) < 3600 or now < old.get('retry', 0):
             continue
         try:
             url = 'https://farside.co.uk/' + coin.lower() + '/'
-            with urllib.request.urlopen(url, timeout=7) as res:
-                values = parse(res.read().decode('utf-8', 'replace'), coin)
+            page = subprocess.check_output(['curl','-fsSL','--max-time','8',url], timeout=10)
+            values = parse(page.decode('utf-8', 'replace'), coin)
             out[coin] = dict(checked=now, values=values)
         except Exception as exc:
             print('ETF', coin, str(exc)[:120])
-            out[coin] = dict(old, error=True)
+            out[coin] = dict(old, error=True, retry=now+3600)
     return out
