@@ -1,0 +1,13 @@
+.review{margin:12px 0;border-radius:12px;background:#101d1d;border:1px solid #25443f;padding:12px;color:#e0ece9;font-size:14px}
+.review summary{font-weight:600;color:#75edc7}
+.review .reviewBar{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:8px;flex-wrap:wrap}
+.review .reviewBar a,.review button{color:#84eacd;background:#1b3330;padding:7px 10px;border-radius:7px}
+.review small{display:block;color:#9fb3bb;margin:8px 0;line-height:1.5}
+.review svg{width:100%;display:block;background:#0b1215;border-radius:8px}
+.review table{margin:12px 0;width:100%;border-collapse:collapse;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.review :is(th,td){padding:8px 3px;border-bottom:1px solid #2a3d40;color:inherit}
+.review :is(th,td):first-child{text-align:left}.review th{font-weight:400;color:#a8b6bb}
+@media(max-width:520px){.review{padding:9px}.review table{font-size:12px}.review td:nth-child(2){max-width:58px}}
+.peerReview{border-block:1px solid #2b4141;padding:10px 0;margin:9px 0}
+.peerReview button{font-size:inherit;padding:6px 4px}
+@media(max-width:490px){.peerReview table{font-size:11px}.peerReview :is(th,td){padding-inline:1px}}

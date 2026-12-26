@@ -244,6 +244,9 @@ function openMarket(i){
  $('nav').innerHTML=tv.map((g,j)=>'<button aria-pressed="'+(j===m)+'" class="'+(j===m?'on':'')+'" onclick="openMarket('+j+')">'+g[+en]+'</button>').join('')
  $('nav').insertAdjacentHTML('beforeend','<button id="toNews">'+L('新闻资讯','News')+'</button>')
  $('#toNews').onclick=()=>location.href='news.html'
+ for(const [label,url] of [[L('财经日历','Calendar'),'calendar.html'],[L('知识库','Library'),'news.html?library=1']]){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>location.href=url;$('nav').append(b)
+ }
  $('#search').value='';$('#search').placeholder=m===2?L('搜交易所、币种、美股或商品','OKX spot / perpetuals'):m<2?L("搜个股 · 自动前往同花顺","Search → Tonghuashun"):L('搜索名称或代码','Search markets')
  $('.line h2').textContent=tv[m][+en]+' · '+L('最新快讯','Latest')
  $('#refresh').title=L('刷新快讯','Refresh headlines')

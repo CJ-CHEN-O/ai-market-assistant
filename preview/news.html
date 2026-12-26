@@ -1,6 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全球财经资讯 · Market Assistant</title>
+<link rel="stylesheet" href="review.css"><script src="sessions.js?v=2"></script><script src="review.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:0 4% 5rem;max-width:1200px;background:#090a0c;color:#f4f5f7;font:15px/1.55 system-ui}
 header,.flex,article,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -80,7 +81,7 @@ body:has(dialog[open]){overflow:hidden}
 <small id="modelHelp"></small>
 <details id="insert"><summary id="insertLabel"></summary><p id="inputHelp"></p><textarea rows="5" id="customText" spellcheck="false" aria-labelledby="insertLabel"></textarea><div class="flex"><button id="applyFull"></button><button id="restore"></button></div></details>
 </section>
-<p id="learnHint" hidden></p><h2 id="headline"></h2><div id="byline"></div><details id="reason"><summary id="why"></summary><p id="weights"></p></details><div class="mint" id="label"></div>
+<p id="learnHint" hidden></p><h2 id="headline"></h2><div id="byline"></div><div id="reviewSlot"></div><details id="reason"><summary id="why"></summary><p id="weights"></p></details><div class="mint" id="label"></div>
 <p id="bodyText"></p><div id="related"></div><div class="flex"><span id="stamp"></span><a class="mint" id="origin" target="_blank" rel="noopener noreferrer"></a></div></dialog>
 <dialog id="words" aria-labelledby="bookTitle"><div class="flex"><h2 id="bookTitle"></h2><button id="doneWords" onclick="document.getElementById('words').close()"></button></div>
 <p id="localHint"></p><div class="flex"><button id="readEnglish"></button><button id="review"></button><button id="exportWords"></button></div><input id="wordSearch" type="search"><section id="card" hidden><small id="progress"></small><h2 id="question"></h2><p id="sample"></p><p class="mint" id="answer" hidden></p><div class="flex"><button id="reveal"></button><button id="again"></button><button id="known"></button><button id="finish"></button></div></section><div id="wordList"></div></dialog>
@@ -257,7 +258,7 @@ $('close').onclick=()=>{
  else{history.replaceState(null,'',location.pathname+location.search);reader.close()}
 }
 reader.oncancel=e=>{e.preventDefault();$('close').click()}
-</script><script src="library.js"></script><script src="language.js"></script><script src="study.js?v=context2"></script><script src="reading.js?v=context2"></script><script>
+</script><script src="library.js?v=review1"></script><script src="language.js"></script><script src="study.js?v=context2"></script><script src="reading.js?v=context2"></script><script>
 function showStory(){
  const id=location.hash.slice(1)
  if(!id){if(reader.open)reader.close();return}
@@ -267,6 +268,7 @@ function showStory(){
   return
  }
  if(typeof Library!=='undefined')Library.edit(r)
+ if(typeof Review!=='undefined')Review.article(r)
  explain(r)
  $('headline').textContent=r.title
  $('byline').textContent=publisher(r.source,en)+'   ·   '+topics[r.topic]+'   ·   '+bj(r.published)+' UTC+8'
@@ -304,7 +306,7 @@ async function refresh(){
  try{localStorage.setItem('news.cache',JSON.stringify({...data,items:data.items.slice(0,1200)}))}catch{}
  }catch{offline=true;data??=JSON.parse(localStorage.getItem('news.cache')||'null')}
  finally{$('refresh').disabled=false}
- if(!data){$('state').textContent=L('无法连接，请重试','Offline. Try again.');render();return}
+ if(!data){if(location.hash&&!reader.open)showStory();$('state').textContent=L('无法连接，请重试','Offline. Try again.');render();return}
  const entries=Object.entries(data.sources),ok=entries.filter(([,v])=>!v.error).length
  const stale=offline||!ok||Date.now()/1000-data.checked>1800
  $('state').classList.toggle('warn',stale)

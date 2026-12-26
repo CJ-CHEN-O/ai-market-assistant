@@ -16,9 +16,9 @@ const Library=(()=>{
  $('noteBody').placeholder=L('发生了什么？我怎么看？接下来关注什么？','What happened? What is my take? What should I follow?')
  $('noteTags').placeholder=L('美联储，BTC，待复盘','Fed, BTC, Follow up')
  $('libQuery').placeholder=L('搜索标题、摘录、来源、笔记或标签','Search headlines, excerpts, sources, notes or tags')
- for(const [v,zh,eng] of [['all','全部记录','All entries'],['note','有笔记','With notes'],['star','已收藏','Saved'],['both','收藏且有笔记','Saved with notes']])$('libKind').add(new Option(L(zh,eng),v))
+ for(const [v,zh,eng] of [['all','全部记录','All entries'],['review','行情复盘','Price reviews'],['note','有笔记','With notes'],['star','已收藏','Saved'],['both','收藏且有笔记','Saved with notes']])$('libKind').add(new Option(L(zh,eng),v))
  $('libAsset').add(new Option(L('全部资产','All assets'),''))
- Priority.assets.forEach(asset=>$('libAsset').add(new Option(asset,asset)))
+ ;[...Priority.assets,'SSE','SZSE','ChiNext','DJI'].forEach(asset=>$('libAsset').add(new Option(asset,asset)))
  function tags(value){return [...new Set(value.split(/[,，、\n]+/).map(x=>x.trim().replace(/^#+/,'')).filter(Boolean))]}
  function entries(){return new Map([...stars,...Array.from(notes,([id,n])=>[id,n.article])])}
  function badge(){
@@ -75,8 +75,9 @@ const Library=(()=>{
   for(const r of all){
    const n=notes.get(r.id),star=stars.has(r.id),symbols=Priority.rate(r,Date.now()/1000).symbols
    if((kind==='note'&&!n)||(kind==='star'&&!star)||(kind==='both'&&(!n||!star)))continue
+   if(kind==='review'&&!n?.body.includes('UTC+8 · Yahoo Finance'))continue
    if(tag&&!n?.tags.includes(tag))continue
-   if(asset&&!symbols.includes(asset)&&!n?.tags.some(t=>t.toUpperCase()===asset))continue
+   if(asset&&!n?.body.includes('['+asset+']')&&!symbols.includes(asset)&&!n?.tags.some(t=>t.toUpperCase()===asset))continue
    const hay=[r.title,r.source,publisher(r.source,en),r.excerpt,n?.body,...(n?.tags||[]),...symbols].join(' ').toLowerCase()
    if(!query.split(/\s+/).every(word=>hay.includes(word)))continue
    const card=document.createElement('button'),meta=document.createElement('small'),preview=document.createElement('span')
