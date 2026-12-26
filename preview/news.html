@@ -46,9 +46,15 @@ body:has(dialog[open]){overflow:hidden}
 #modelHelp,.para,.parallel:not([hidden]){display:block}#translationStatus,#voiceStatus{color:#ffd395}
 #customText{display:block;width:100%;font:inherit;color:inherit;background:#141a20;border:1px solid #395453;padding:12px;border-radius:7px;margin:10px 0}
 #insert{margin-top:6px}.parallel{font-size:17px;line-height:1.8;color:#b2ebdc;background:#162725;border-radius:8px;padding:12px;margin:8px 0 16px}.para+.parallel+.para{margin-top:14px}
+#library{width:min(860px,95vw)}#library .flex{gap:8px;justify-content:flex-start}#libTitle{margin:0 auto 0 0}
+#libQuery,#noteBody,#noteTags{width:100%;background:#1b2228;color:inherit;border:1px solid #39434a;border-radius:9px;padding:10px;margin:9px 0;font:inherit}
+#noteBox{margin:13px 0;border-block:1px solid #263436;padding:12px 0}#noteHead{font-size:15px}#noteBox[open] summary{margin-bottom:12px}
+#noteState,#libMessage,#launchLibrary{color:#7be7c7}#removeNote{color:#ffacaa}#libTip,#libTotal{color:#a3b2c3;font-size:13px}
+#libList{max-height:44dvh;overflow:auto}button.libCard{display:block;width:100%;padding:16px 4px;text-align:left;background:none;border-bottom:1px solid #293436;border-radius:0;overflow-wrap:anywhere}
+.libCard small{display:block;color:#79cfb9;margin-bottom:6px}.libCard span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;color:#aab7c4;margin-top:5px;font-size:14px}
 </style>
 <header><a href="./"><b><span class="mint">↗</span> <span id="brand">金融市场助手</span></b></a><a id="back" href="./"></a><select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option></select></header>
-<div class="flex"><h1></h1><button id="studyEnglish"></button><button id="openBook"></button><button id="refresh"></button></div>
+<div class="flex"><h1></h1><button id="studyEnglish"></button><button id="launchLibrary"></button><button id="openBook"></button><button id="refresh"></button></div>
 <details><summary id="state"></summary><div id="health"></div></details>
 <details style="margin-top:9px"><summary id="sites"></summary><div class="flex" id="links"></div></details>
 <nav></nav>
@@ -56,8 +62,17 @@ body:has(dialog[open]){overflow:hidden}
 <div id="rankFilters" class="flex"><select id="grade" aria-label="等级 / Priority"></select><select id="asset" aria-label="资产 / Asset"></select><select id="sort" aria-label="排序 / Sort"></select><button id="clear"></button></div>
 <div id="dates" hidden><input id="from" type="date"> — <input id="to" type="date"></div>
 <p id="count"></p><main></main><button id="more" hidden></button>
+<dialog id="library" aria-labelledby="libTitle">
+<div class="flex"><h2 id="libTitle"></h2><button id="libEnd"></button></div>
+<div class="flex"><input type="search" id="libQuery"><select id="libKind" aria-label="记录类型 / Type"></select><select id="libTag" aria-label="标签 / Tag"></select><select id="libAsset" aria-label="资产 / Asset"></select><button id="libReset"></button></div>
+<p id="libTotal"></p><div id="libList"></div>
+<p id="libTip"></p><div class="flex"><button id="backup"></button><button id="restoreLib"></button><input id="libFile" type="file" accept=".json" hidden></div><p id="libMessage" role="status"></p></dialog>
 <dialog id="reader" aria-labelledby="headline">
 <div class="flex"><button id="close" autofocus></button><button id="bookmark"></button></div>
+<details id="noteBox"><summary id="noteHead"></summary>
+<label id="noteLabelText" for="noteBody"></label><textarea id="noteBody" rows="5" maxlength="20000"></textarea>
+<label id="tagLabel" for="noteTags"></label><input id="noteTags" maxlength="2000">
+<small id="notesTip"></small><div class="flex"><span id="noteState" role="status"></span><button id="removeNote"></button></div></details>
 <section id="readingTools" hidden>
 <div class="flex"><button id="readVoice"></button><button id="stopVoice"></button><select id="voiceRate" aria-label="语速 / Speed"></select><select id="voiceAccent" aria-label="发音 / Accent"></select><button id="translateAll"></button></div>
 <small id="scope"></small> <small id="voiceStatus" role="status"></small>
@@ -102,7 +117,7 @@ if(Object.hasOwn(topics,requested))topic=requested
 if(['china','stocks','crypto','forex'].includes(topic))$('back').href='./?market='+(topic==='stocks'?'us':topic)
 const read=new Set(JSON.parse(localStorage.getItem('news.read')||'[]'))
 const stars=new Map(JSON.parse(localStorage.getItem('news.stars')||'[]'))
-function save(){localStorage.setItem('news.read',JSON.stringify([...read]));localStorage.setItem('news.stars',JSON.stringify([...stars]))}
+function save(){if(typeof Library!=='undefined')Library.badge();localStorage.setItem('news.read',JSON.stringify([...read]));localStorage.setItem('news.stars',JSON.stringify([...stars]))}
 const nav=document.querySelector('nav')
 const extra=document.createElement('select')
 extra.setAttribute('aria-label',L('更多分类','More topics'))
@@ -242,15 +257,16 @@ $('close').onclick=()=>{
  else{history.replaceState(null,'',location.pathname+location.search);reader.close()}
 }
 reader.oncancel=e=>{e.preventDefault();$('close').click()}
-</script><script src="language.js"></script><script src="study.js?v=context2"></script><script src="reading.js?v=context2"></script><script>
+</script><script src="library.js"></script><script src="language.js"></script><script src="study.js?v=context2"></script><script src="reading.js?v=context2"></script><script>
 function showStory(){
  const id=location.hash.slice(1)
  if(!id){if(reader.open)reader.close();return}
- const r=data?.items.find(x=>x.id===id)||stars.get(id)
+ const r=data?.items.find(x=>x.id===id)||stars.get(id)||(typeof Library!=='undefined'&&Library.get(id))
  if(!r||!r.link.startsWith('https://')){
   if(data&&!reader.open)$('count').textContent=L('该新闻不在当前索引中，请从列表重新选择。','Article unavailable. Select another story.')
   return
  }
+ if(typeof Library!=='undefined')Library.edit(r)
  explain(r)
  $('headline').textContent=r.title
  $('byline').textContent=publisher(r.source,en)+'   ·   '+topics[r.topic]+'   ·   '+bj(r.published)+' UTC+8'
@@ -304,6 +320,7 @@ async function refresh(){
 }
 $('refresh').onclick=refresh
 $('state').textContent=L('正在加载…','Loading…')
+if(new URLSearchParams(location.search).get('library')==='1'&&!location.hash)$('launchLibrary').click()
 refresh();setInterval(()=>{if(!document.hidden)refresh()},600000)
 document.onvisibilitychange=()=>{if(!document.hidden)refresh()}
 </script></html>
