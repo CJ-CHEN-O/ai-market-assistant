@@ -32,3 +32,11 @@ groups.slice(0,3).flat().forEach((row,i)=>{
 })
 await Promise.all(Array.from({length:3},async()=>{while(jobs.length)await jobs.shift()()}))
 if(!fs.readdirSync('output').some(x=>x.endsWith('.json')))throw Error('No sources')
+const {macro}=await import('./macro.mjs')
+const path='output/macro.json'
+const history=fs.existsSync(path)?JSON.parse(fs.readFileSync(path)):{}
+await Promise.all(['DX-Y.NYB','^TNX','BZ=F'].map(async symbol=>{
+ const series=await macro(symbol)
+ if(series&&series.points.at(-1)[0]>=(history[symbol]?.points.at(-1)[0]||0))history[symbol]=series
+}))
+fs.writeFileSync(path,JSON.stringify(history))
