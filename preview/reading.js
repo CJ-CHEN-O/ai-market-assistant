@@ -94,6 +94,15 @@ window.Reading=(()=>{
   button.disabled=true
   const unavailable=()=>label('translationStatus','当前设备不支持本地英译中。请使用支持 Translator 的桌面版 Chrome，并确认语言包可用。未调用在线翻译。','On-device translation unavailable. Use desktop Chrome with Translator and the English–Chinese pack. No online translation used.')
   try{
+   for(const field of fields){
+    const exact=MarketLanguage.precise(field.previousElementSibling.textContent)
+    if(exact){field.textContent=exact;field.hidden=false}
+   }
+   if(fields.every(f=>f.textContent)){
+    label('translateAll','隐藏译文','Hide Chinese')
+    label('translationStatus','已按财经语境翻译，专有名称保留原文。','Finance terminology applied. Names preserved.')
+    return
+   }
    if(!window.Translator)return unavailable()
    const pair={sourceLanguage:'en',targetLanguage:'zh-Hans'}
    let state=await Translator.availability(pair)
@@ -114,14 +123,16 @@ window.Reading=(()=>{
     get('translationStatus').textContent=L('正在翻译 ','Translating ')+(i+1)+' / '+fields.length
     const converted=[]
     for(const piece of chunks(field.previousElementSibling.textContent,800)){
-     const result=await model.translate(piece,{signal})
+     const result=MarketLanguage.precise(piece)||MarketLanguage.finish(piece,await model.translate(MarketLanguage.prepare(piece),{signal}))
      if(token!==version)return
      if(!result.trim())throw Error('Empty')
      converted.push(result)
     }
     field.textContent=converted.join('');field.hidden=false
    }
-   get('translationStatus').textContent=''
+   if(fields.some(f=>/[a-z]{3,} [a-z]{3,} [a-z]{3,}/i.test(f.textContent)||!/[一-鿿]/.test(f.textContent)))
+    label('translationStatus','部分内容可能未译，可点击原文单词查义。','Some terms may be untranslated. Select a word to check it.')
+   else get('translationStatus').textContent=''
    label('translateAll','隐藏译文','Hide Chinese')
   }catch(e){
    if(token===version){

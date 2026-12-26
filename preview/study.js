@@ -49,6 +49,7 @@ const Study=(()=>{
   if(!lookup.open)lookup.showModal()
   lookup.scrollTop=0
   let entry=[],failed=false
+  el('tryWord').hidden=true
   try{
    if(!cache.has(key[0])){
     const response=await fetch('lex/'+key[0]+'.json',{signal:AbortSignal.timeout(8000)})
@@ -57,15 +58,48 @@ const Study=(()=>{
    }
    const dict=cache.get(key[0])
    if(Object.hasOwn(dict,key))entry=dict[key]
+   else{
+    if(!cache.has('names')){
+     const names=await fetch('lex/names.json',{signal:AbortSignal.timeout(8000)})
+     if(!names.ok)throw Error()
+     cache.set('names',await names.json())
+    }
+    if(Object.hasOwn(cache.get('names'),key))entry=cache.get('names')[key]
+   }
   }catch{failed=true}
   if(request!==serial)return
   const [meaning,ipa,root,baseMeaning,baseIPA]=entry
   const special=[key,root].find(k=>Object.hasOwn(finance,k))
+  const contextual=MarketLanguage.sense(key,context)
+  const gloss=contextual||finance[special]
   text('ipa',(ipa?'/'+ipa+'/ ':'')+(root?L('原形 ','Base ')+root+(baseIPA?' /'+baseIPA+'/':''):!ipa?L('暂无音标','No phonetics'):''))
-  text('special',special?L('金融释义 · ','Finance · ')+finance[special]:'')
-  text('general',meaning||baseMeaning||(failed?L('词库加载失败，请重新点词。','Dictionary unavailable. Retry.'):special?'':L('暂无词条，可输入自己的释义。','No entry. Add your own meaning.')))
-  if(!el('meaning').value)el('meaning').value=finance[special]||meaning||baseMeaning||''
+  text('special',gloss?L('语境参考 · ','Context · ')+gloss:'')
+  text('general',meaning||baseMeaning||(failed?L('词库加载失败，请重新点词。','Dictionary unavailable. Retry.'):gloss?'':L('暂无词条，可输入自己的释义。','No entry. Add your own meaning.')))
+  if(!el('meaning').value)el('meaning').value=gloss||meaning||baseMeaning||''
   el('keep').disabled=false
+  const tryWord=el('tryWord')
+  tryWord.hidden=!!(meaning||baseMeaning||gloss)
+  tryWord.textContent=L('尝试本地翻译','Try local translation')
+  tryWord.disabled=false
+  tryWord.onclick=async()=>{
+   tryWord.disabled=true
+   let model
+   try{
+    if(!window.Translator)throw Error()
+    model=await Translator.create({sourceLanguage:'en',targetLanguage:'zh-Hans'})
+    const value=(await model.translate(raw)).trim()
+    if(request!==serial)return
+    if(!/[一-鿿]/.test(value))throw Error()
+    text('general',L('机器翻译参考 · ','Machine suggestion · ')+value)
+    if(!el('meaning').value)el('meaning').value=value
+    tryWord.hidden=true
+   }catch{
+    if(request===serial)text('feedback',L('未获得可靠译文，专名可能保留原文。','No translation available. Proper names may remain unchanged.'))
+   }finally{
+    model?.destroy()
+    if(request===serial)tryWord.disabled=false
+   }
+  }
  }
  function tokens(node,s,r){
    let i=0

@@ -71,7 +71,7 @@ body:has(dialog[open]){overflow:hidden}
 <p id="localHint"></p><div class="flex"><button id="readEnglish"></button><button id="review"></button><button id="exportWords"></button></div><input id="wordSearch" type="search"><section id="card" hidden><small id="progress"></small><h2 id="question"></h2><p id="sample"></p><p class="mint" id="answer" hidden></p><div class="flex"><button id="reveal"></button><button id="again"></button><button id="known"></button><button id="finish"></button></div></section><div id="wordList"></div></dialog>
 <dialog id="lookup" aria-labelledby="term"><div class="flex"><h2 id="term"></h2><button id="dismiss" onclick="document.getElementById('lookup').close()"></button></div>
 <p id="ipa"></p><div class="flex"><button id="us"></button><button id="uk"></button></div>
-<p id="special"></p><p id="general"></p><p id="sentence" lang="en"></p>
+<p id="special"></p><p id="general"></p><button id="tryWord" hidden></button><p id="sentence" lang="en"></p>
 <label id="noteLabel" for="meaning"></label><textarea id="meaning" rows="2" maxlength="800"></textarea>
 <div class="flex"><button id="keep"></button><button id="forget"></button><small><a href="lex/LICENSE.txt" target="_blank" rel="noopener">ECDICT · MIT ↗</a></small></div><p id="feedback" role="status"></p></dialog>
 <script src="priority.js"></script><script src="topics.js?v=lang1"></script><script>
@@ -242,7 +242,7 @@ $('close').onclick=()=>{
  else{history.replaceState(null,'',location.pathname+location.search);reader.close()}
 }
 reader.oncancel=e=>{e.preventDefault();$('close').click()}
-</script><script src="study.js?v=reader1"></script><script src="reading.js"></script><script>
+</script><script src="language.js"></script><script src="study.js?v=context2"></script><script src="reading.js?v=context2"></script><script>
 function showStory(){
  const id=location.hash.slice(1)
  if(!id){if(reader.open)reader.close();return}
