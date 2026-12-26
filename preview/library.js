@@ -7,7 +7,7 @@ const Library=(()=>{
  let current=null
  const texts={
   launchLibrary:['知识库','Library'],libTitle:['个人知识库','Research library'],libEnd:['关闭','Close'],
-  libTip:['备份包括笔记、收藏、单词和例句。文件未加密，请妥善保存。导入只新增，保留本机已有内容。','Unencrypted backup of notes, bookmarks, vocabulary and examples. Keep it private. Imports preserve local entries.'],
+  libTip:['备份包括笔记、收藏、单词、例句、复习进度和关注资产。文件未加密，请妥善保存。导入只新增，保留本机已有内容。','Unencrypted backup of notes, bookmarks, vocabulary, examples, progress and watched assets. Keep it private. Imports preserve local entries.'],
   backup:['导出备份','Export'],restoreLib:['导入备份','Import'],libReset:['重置','Reset'],
   removeNote:['删除笔记','Delete note'],noteLabelText:['我的笔记','My notes'],
   tagLabel:['标签（逗号分隔）','Tags (comma separated)'],notesTip:['自动保存在本机，取消收藏不会删除笔记。','Saved locally. Removing a bookmark keeps your notes.']
@@ -24,7 +24,7 @@ const Library=(()=>{
  function vocab(k){return new Map(JSON.parse(localStorage.getItem('market.'+k)||'[]'))}
  function badge(){
   $('launchLibrary').textContent=L('知识库','Library')+' · '+entries().size
-  $('backup').disabled=!entries().size&&!vocab("words").size
+  $('backup').disabled=!entries().size&&!vocab('words').size&&!JSON.parse(localStorage.getItem('market.watch')||'[]').length
  }
  function write(next){
   try{
@@ -114,9 +114,9 @@ const Library=(()=>{
  $('libEnd').onclick=()=>dlg.close()
  $('reader').addEventListener('close',()=>{current=null;if(dlg.open)update()})
  $('backup').onclick=()=>{
-  const examples=vocab('examples')
-  const words=[...vocab('words')].map(([word,meaning])=>({word,meaning,example:examples.get(word)}))
-  const file={format:'market-library-2',words,articles:[...entries().values()].map(article=>({
+  const examples=vocab('examples'),plan=vocab('reviewPlan')
+  const words=[...vocab('words')].map(([word,meaning])=>({word,meaning,example:examples.get(word),review:plan.get(word)}))
+  const file={format:'market-library-2',words,watch:JSON.parse(localStorage.getItem('market.watch')||'[]'),articles:[...entries().values()].map(article=>({
    article,saved:stars.has(article.id),body:notes.get(article.id)?.body||'',tags:notes.get(article.id)?.tags||[],updated:notes.get(article.id)?.updated||0
   }))}
   const a=document.createElement('a')
@@ -143,13 +143,17 @@ const Library=(()=>{
    if(file.size>12000000)throw Error()
    const payload=JSON.parse(await file.text())
    if(!['market-library-1','market-library-2'].includes(payload.format)||!Array.isArray(payload.articles))throw Error()
-   const words=vocab('words'),examples=vocab('examples'),before=words.size
+   const words=vocab('words'),examples=vocab('examples'),before=words.size,plan=vocab('reviewPlan')
    const incoming=payload.format==='market-library-2'?payload.words:[]
    if(!Array.isArray(incoming))throw Error()
-   for(const {word,meaning,example:e} of incoming){
+   for(const {word,meaning,example:e,review} of incoming){
     if(typeof word!=='string'||!/^[a-z]+(?:[-'][a-z]+)*$/.test(word)||typeof meaning!=='string'||!meaning.trim()||meaning.length>20000)throw Error()
     if(e!=null&&(typeof e.text!=='string'||e.text.length>50000||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<0||e.end<=e.start||e.end>e.text.length||typeof e.source!=='string'||typeof e.id!=='string'))throw Error()
     if(words.has(word))continue
+    if(review){
+     if(!Number.isInteger(review.stage)||review.stage<0||review.stage>6||!Number.isInteger(review.day)||review.day<0||review.day>100000)throw Error()
+     plan.set(word,{day:review.day,stage:review.stage})
+    }
     words.set(word,meaning)
     if(e)examples.set(word,{text:e.text,start:e.start,end:e.end,id:e.id,source:e.source})
    }
@@ -163,10 +167,16 @@ const Library=(()=>{
     merged.set(id,{article,body:x.body,tags:x.tags,updated:x.updated})
    }
    const counts=L('新增收藏 ','New bookmarks ')+(added.size-stars.size)+L('，新增笔记 ',' · New notes ')+(merged.size-notes.size)+L('，保留本地笔记 ',' · Kept local notes ')+skipped
-   const totals=counts+L('，新增单词 ',' · New words ')+(words.size-before)
+   const watch=new Set(JSON.parse(localStorage.getItem('market.watch')||'[]')),size=watch.size
+   if(payload.watch!==undefined){
+    if(!Array.isArray(payload.watch)||payload.watch.some(x=>!Priority.assets.includes(x)))throw Error()
+    for(const x of payload.watch)watch.add(x)
+   }
+   const totals=counts+L('，新增关注 ',' · New assets ')+(watch.size-size)+L('，新增单词 ',' · New words ')+(words.size-before)
    if(!confirm(totals+L('。确认合并？',' · Merge?')))return
    const changes=[['news.stars',added]]
-   if(words.size>before)changes.push(['market.words',words],['market.examples',examples])
+   if(watch.size>size)changes.push(['market.watch',watch])
+   if(words.size>before)changes.push(['market.words',words],['market.examples',examples],['market.reviewPlan',plan])
    const undo=[]
    try{
     for(const [k,v] of changes){

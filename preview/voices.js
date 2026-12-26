@@ -56,6 +56,36 @@ const Voices=(()=>{
    return {at,price,pct,status}
   })
  }
+ function statistics(entries){
+  const box=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div')
+  box.className='stats'
+  summary.textContent=L('历史统计 · 1h / 4h / 24h','Historical stats · 1h / 4h / 24h')
+  box.append(summary,body)
+  box.ontoggle=async()=>{
+   if(!box.open)return
+   body.textContent=L('读取行情…','Loading…')
+   const feeds=await prices()
+   const unique=[...new Map(entries.map(({row})=>[anchor(row),row])).values()]
+   body.replaceChildren()
+   const tip=document.createElement('small')
+   tip.textContent=L('按筛选结果统计。相同基准整点只计一次，排除未到和缺失报价。展示有效样本数、上涨次数和涨跌幅中位数。时间重叠，不能推断因果或预测走势。','One observation per distinct baseline hour. Pending and missing quotes excluded. Count, gains and median change. Windows may overlap. No causal or predictive inference.')
+   body.append(tip)
+   for(const [i,feed] of feeds.entries()){
+    const title=document.createElement('strong')
+    title.textContent=coins[i]+(feed.backup?L(' · 备用快照',' · Snapshot'):'')
+    body.append(title)
+    const series=unique.map(row=>sample(row,feed))
+    for(let j=1;j<hours.length;j++){
+     const vals=series.map(s=>s[j]).filter(v=>!v.status&&Number.isFinite(v.pct)).map(v=>v.pct).sort((a,b)=>a-b)
+     const n=vals.length,median=n?(vals[Math.floor(n/2)]+vals[Math.floor((n-1)/2)])/2:null
+     const line=document.createElement('div')
+     line.textContent=hours[j]+'h · '+(n?n+L(' 次 · 上涨 ',' samples · Up ')+vals.filter(v=>v>0).length+L(' 次 · 中位数 ',' · Median ')+(median>0?'+':'')+median.toFixed(2)+'%':L('暂无有效样本','No valid data'))
+     body.append(line)
+    }
+   }
+  }
+  return box
+ }
  function movement(row){
   const box=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('div')
   box.className='movement';box.dataset.event=row.id
@@ -155,7 +185,7 @@ const Voices=(()=>{
    const btn=document.createElement('button')
    btn.textContent=L('导出筛选结果与行情 CSV','Export filtered events & prices')
    btn.onclick=()=>exportMoves(entries,btn)
-   list.append(btn)
+   list.append(btn,statistics(entries))
    show(list,entries)
    for(const detail of list.querySelectorAll('.movement'))if(opened.has(detail.dataset.event))detail.open=true
   }

@@ -147,7 +147,7 @@ const Study=(()=>{
  }
  el('forget').onclick=()=>{
   if(!confirm(L('从单词本移除 ','Remove ')+current+'?'))return
-  book.delete(current);examples.delete(current);if(persist()){lookup.close();list()}
+  book.delete(current);examples.delete(current);if(persist()){grade(current,false);lookup.close();list()}
  }
  el('us').onclick=()=>say(current,'en-US')
  el('uk').onclick=()=>say(current,'en-GB')
@@ -166,8 +166,34 @@ const Study=(()=>{
   el('answer').hidden=el('known').hidden=el('again').hidden=true
   el('reveal').hidden=false
  }
- el('review').onclick=()=>{
-  queue=[...book.keys()].reverse()
+ const intervals=[1,3,7,14,30,60]
+ let plan=load('reviewPlan')
+ const today=()=>Math.floor((Date.now()+28800000)/86400000)
+ const due=()=>[...book.keys()].filter(k=>(plan.get(k)?.day||0)<=today())
+ const scheduled=document.createElement('button'),hint=document.createElement('p')
+ scheduled.id='scheduled'
+ el('review').before(scheduled)
+ el('localHint').after(hint)
+ function status(){
+  scheduled.disabled=!due().length
+  scheduled.textContent=L('今日复习 ','Due today ')+due().length
+  const next=Math.min(...[...book.keys()].map(k=>plan.get(k)?.day).filter(d=>d>today()))
+  hint.textContent=L('北京时间 · 复习间隔 1、3、7、14、30、60 天。','UTC+8 · Review after 1, 3, 7, 14, 30 and 60 days.')+(Number.isFinite(next)?L(' 下次 ',' Next ')+new Date(next*86400000).toISOString().slice(0,10):'')
+ }
+ function grade(k,known){
+  const old=plan.get(k)
+  if(known&&old?.day>today())return
+  const stage=known?Math.min((old?.stage||0)+1,intervals.length):0
+  if(book.has(k))plan.set(k,{stage,day:today()+(stage?intervals[stage-1]:0)})
+  else plan.delete(k)
+  status()
+  try{localStorage.setItem('market.reviewPlan',JSON.stringify([...plan]))}catch{hint.textContent=L('进度未保存，检查存储空间','Review progress not saved. Check storage.')}
+ }
+ scheduled.onclick=()=>start(due())
+ el('review').onclick=()=>start([...book.keys()].reverse())
+ function start(keys){
+  queue=keys
+
   el('wordList').hidden=el('wordSearch').hidden=true
   el('wordSearch').style.display='none'
   el('card').hidden=false
@@ -177,15 +203,15 @@ const Study=(()=>{
   el('answer').hidden=el('known').hidden=el('again').hidden=false
   el('reveal').hidden=true
  }
- el('known').onclick=()=>{queue.shift();showCard()}
- el('again').onclick=()=>{queue.push(queue.shift());showCard()}
+ el('known').onclick=()=>{grade(queue[0],true);queue.shift();showCard()}
+ el('again').onclick=()=>{grade(queue[0],false);queue.push(queue.shift());showCard()}
  el('finish').onclick=()=>{
   el('card').hidden=true
   el('wordList').hidden=el('wordSearch').hidden=false
   el('wordSearch').style.display=''
  }
  words.onclose=()=>el('finish').click()
- el('openBook').onclick=()=>{el('wordSearch').value='';list();words.showModal()}
+ el('openBook').onclick=()=>{el('wordSearch').value='';list();status();words.showModal()}
  el('wordSearch').oninput=list
  el('exportWords').onclick=()=>{
   const a=document.createElement('a')
@@ -198,8 +224,8 @@ const Study=(()=>{
  }
  el('studyEnglish').onclick=el('readEnglish').onclick=english
  el('wordSearch').placeholder=L('搜索单词或释义','Search your vocabulary')
- for(const [id,cn,eng] of [['review','复习','Review'],['reveal','显示释义','Reveal'],['known','记住了','Got it'],['again','稍后再练','Again'],['finish','返回单词本','Back to list'],['studyEnglish','读英文','Read English'],['readEnglish','去读英文','Read English'],['learnHint','点击英文单词查释义、听发音','Select a word for meaning and audio'],['bookTitle','我的单词本','My vocabulary'],['exportWords','导出','Export'],['localHint','仅保存在此浏览器，清除网站数据前请导出。','Saved in this browser only. Export before clearing site data.'],['us','▶ 美音','▶ US'],['uk','▶ 英音','▶ UK'],['forget','移除','Remove'],['noteLabel','我的释义','My meaning'],['dismiss','关闭','Close'],['doneWords','关闭','Close']])text(id,L(cn,eng))
+ for(const [id,cn,eng] of [['review','全部练习','Practice all'],['reveal','显示释义','Reveal'],['known','记住了','Got it'],['again','稍后再练','Again'],['finish','返回单词本','Back to list'],['studyEnglish','读英文','Read English'],['readEnglish','去读英文','Read English'],['learnHint','点击英文单词查释义、听发音','Select a word for meaning and audio'],['bookTitle','我的单词本','My vocabulary'],['exportWords','导出','Export'],['localHint','仅保存在此浏览器，清除网站数据前请导出。','Saved in this browser only. Export before clearing site data.'],['us','▶ 美音','▶ US'],['uk','▶ 英音','▶ UK'],['forget','移除','Remove'],['noteLabel','我的释义','My meaning'],['dismiss','关闭','Close'],['doneWords','关闭','Close']])text(id,L(cn,eng))
  count()
- window.addEventListener('vocabmerged',()=>{book=load('words');examples=load('examples');count()})
+ window.addEventListener('vocabmerged',()=>{book=load('words');examples=load('examples');plan=load('reviewPlan');count()})
  return {decorate,tokens}
 })()
