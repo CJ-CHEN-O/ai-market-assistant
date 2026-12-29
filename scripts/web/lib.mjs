@@ -12,7 +12,11 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 export const WEB_ROOT = path.join(REPO_ROOT, 'web')
 export const DIST_ROOT = path.join(REPO_ROOT, 'dist')
 export const DEFAULT_ARTIFACT = path.join(DIST_ROOT, 'web-site')
-export const BASELINE_PATH = path.join(REPO_ROOT, 'deployment', 'web-5c39504.sha256')
+export const HISTORICAL_BASELINE_PATH = path.join(REPO_ROOT, 'deployment', 'web-5c39504.sha256')
+export const CURRENT_BASELINE_PATH = path.join(REPO_ROOT, 'deployment', 'web-current.sha256')
+// Immutable fingerprint of the migration evidence. Daily validation does not require web/ to equal it.
+export const HISTORICAL_MANIFEST_SHA256 = '48415965d1ba88138f9e8ff26121b10a0f8f22dc4c9b478a3c71b1a578e257e2'
+export const BASELINE_PATH = CURRENT_BASELINE_PATH
 
 function lexicalSort(a, b) {
   return a < b ? -1 : a > b ? 1 : 0
@@ -69,7 +73,7 @@ export function treeDigest(files) {
   return sha256Buffer(Buffer.from(material, 'utf8'))
 }
 
-export function loadBaseline(file = BASELINE_PATH) {
+export function loadBaseline(file = CURRENT_BASELINE_PATH) {
   const text = readFileSync(file, 'utf8')
   const entries = []
   const seen = new Set()

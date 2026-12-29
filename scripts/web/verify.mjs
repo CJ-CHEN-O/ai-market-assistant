@@ -5,6 +5,9 @@ import vm from 'node:vm'
 
 import {
   DEFAULT_ARTIFACT,
+  CURRENT_BASELINE_PATH,
+  HISTORICAL_BASELINE_PATH,
+  HISTORICAL_MANIFEST_SHA256,
   REPO_ROOT,
   WEB_ROOT,
   compareTree,
@@ -12,6 +15,7 @@ import {
   inspectTree,
   loadBaseline,
   sha256Buffer,
+  sha256File,
   toDisplayPath,
   treeDigest,
   walkFiles,
@@ -42,17 +46,23 @@ if (args.length) {
   artifact = path.resolve(process.cwd(), args[1])
 }
 
-const baseline = loadBaseline()
+const baseline = loadBaseline(CURRENT_BASELINE_PATH)
+const historicalBaseline = loadBaseline(HISTORICAL_BASELINE_PATH)
+const historicalManifestSha256 = sha256File(HISTORICAL_BASELINE_PATH)
+if (historicalManifestSha256 !== HISTORICAL_MANIFEST_SHA256) {
+  failLine(`historical migration manifest was modified: sha256=${historicalManifestSha256}`)
+}
 const sourceFiles = inspectTree(WEB_ROOT)
 const sourceIssues = compareTree(sourceFiles, baseline)
 if (sourceIssues.length) sourceIssues.forEach(failLine)
-check(sourceIssues.length === 0, `web/ baseline mismatch (${sourceIssues.length})`)
+check(sourceIssues.length === 0, `web/ current-baseline mismatch (${sourceIssues.length})`)
 const actualTotalBytes = sourceFiles.reduce((total, file) => total + file.bytes, 0)
 const expectedTotalBytes = baseline.reduce((total, file) => {
   const absolute = path.join(WEB_ROOT, ...file.path.split('/'))
   return total + (existsSync(absolute) ? statSync(absolute).size : 0)
 }, 0)
-section('baseline', `${sourceFiles.length}/${baseline.length} paths, ${formatBytes(actualTotalBytes)}, tree ${treeDigest(sourceFiles)}`)
+section('daily-baseline', `${sourceFiles.length}/${baseline.length} paths vs ${toDisplayPath(CURRENT_BASELINE_PATH)}, ${formatBytes(actualTotalBytes)}, tree ${treeDigest(sourceFiles)}`)
+section('historical-evidence', `manifest sha256 ${historicalManifestSha256}; original ${historicalBaseline.length}-file migration remains recorded; web/ currently equals history=${compareTree(sourceFiles, historicalBaseline).length === 0}`)
 check(actualTotalBytes === expectedTotalBytes, 'web/ byte total changed')
 
 if (artifact) {
@@ -64,7 +74,7 @@ if (artifact) {
     const artifactIssues = compareTree(artifactFiles, baseline)
     if (artifactIssues.length) artifactIssues.forEach((issue) => failLine(`artifact ${issue}`))
     check(artifactIssues.length === 0, `artifact differs from baseline (${artifactIssues.length})`)
-    summary.push({ name: 'artifact', detail: `${toDisplayPath(artifact)}: ${artifactFiles.length}/52 files, tree ${treeDigest(artifactFiles)}` })
+    summary.push({ name: 'artifact', detail: `${toDisplayPath(artifact)}: ${artifactFiles.length}/${baseline.length} files vs current manifest, tree ${treeDigest(artifactFiles)}` })
   }
 }
 

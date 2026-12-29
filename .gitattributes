@@ -1,3 +1,4 @@
 # Preserve the migrated Pages baseline byte-for-byte on every checkout platform.
 web/** -text
 deployment/web-5c39504.sha256 -text
+deployment/web-current.sha256 -text

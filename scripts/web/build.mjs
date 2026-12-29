@@ -11,18 +11,27 @@ import path from 'node:path'
 
 import {
   DEFAULT_ARTIFACT,
+  CURRENT_BASELINE_PATH,
   DIST_ROOT,
+  HISTORICAL_BASELINE_PATH,
+  HISTORICAL_MANIFEST_SHA256,
   REPO_ROOT,
   WEB_ROOT,
   compareTree,
   formatBytes,
   inspectTree,
   loadBaseline,
+  sha256File,
   toDisplayPath,
   treeDigest,
 } from './lib.mjs'
 
 const baseline = loadBaseline()
+const historicalManifestSha256 = sha256File(HISTORICAL_BASELINE_PATH)
+if (historicalManifestSha256 !== HISTORICAL_MANIFEST_SHA256) {
+  console.error('Historical migration manifest was modified; restore deployment/web-5c39504.sha256 before building.')
+  process.exit(1)
+}
 const sourceFiles = inspectTree(WEB_ROOT)
 const sourceIssues = compareTree(sourceFiles, baseline)
 if (sourceIssues.length) {
@@ -59,7 +68,11 @@ const sourceCommit = git.status === 0 ? git.stdout.trim() : null
 const manifest = {
   schemaVersion: 1,
   sourceDirectory: 'web',
-  baseline: 'gh-pages:5c39504',
+  currentManifest: toDisplayPath(CURRENT_BASELINE_PATH),
+  currentManifestSha256: sha256File(CURRENT_BASELINE_PATH),
+  historicalBaseline: 'gh-pages:5c39504',
+  historicalManifestSha256,
+  currentMatchesHistorical: compareTree(sourceFiles, loadBaseline(HISTORICAL_BASELINE_PATH)).length === 0,
   sourceCommit,
   fileCount: builtFiles.length,
   totalBytes: builtFiles.reduce((total, file) => total + file.bytes, 0),

@@ -13,7 +13,7 @@
 
 - 未经明确授权：不推送 GitHub、不合并至 main、不部署、不改 Pages 来源、不删原分支或备份、不装全局配置、不接付费服务。
 - `main` 是目标源码主线；当前线上实际为独立历史的 `gh-pages:5c39504`。不得像普通分支一样合并或覆盖它。
-- `refactor/unify-source` 是 Phase 2 候选，验收前不合并、不推送；创建/切换分支从已批准提交出发。
+- `refactor/unify-source` 是已验收并获准收尾的 Phase 2 开发分支；是否合并本地/推送必须遵守当次明确授权，创建/切换分支从已批准提交出发。
 - `market-data`、`news-data` 是机器输出，不手改、不合入 main、不写个人状态。
 - `v2-development` 和桌面 V2 是未验收历史原型，不直接进入生产。
 - 原始分支头和 Phase 1 本地标签不删、不改、不推。备份必须在工作树外，恢复只写新目录。
@@ -22,8 +22,8 @@
 
 ## 3. 当前源码与文档地图
 
-- `web/`：从 gh-pages:5c39504 原样迁入的 52 文件。当前验收要求完全等于 `deployment/web-5c39504.sha256`；不得为本阶段“整理”而格式化、重排、删缓存或改设计。
-- `scripts/web/`：Node 标准库校验、构建、回环预览。`deployment/`：基线清单、手册、未启用模板。
+- `web/`：从 gh-pages:5c39504 原样迁入的 52 文件。`deployment/web-5c39504.sha256` 是不可改的历史证据；`deployment/web-current.sha256` 是当前开发基线，Phase 2 收尾时两者内容仍相同。
+- `scripts/web/`：Node 标准库校验、构建、当前基线更新、回环预览。`deployment/`：历史/当前清单、手册、未启用模板。
 - `market-feed/`、`news/`、`economics/` 和既有采集工作流：现有功能，非任务范围须原样保留。
 - `news/data/`、`dist/` 为忽略产物，不提交。`deployment/pages-release.workflow.yml.example` 故意不激活，不能擅自移入 `.github/workflows/`。
 
@@ -33,6 +33,8 @@
 node scripts/web/verify.mjs
 node scripts/web/build.mjs
 node scripts/web/verify.mjs --artifact dist/web-site
+# 仅在有意的网页源码修改、测试和评审时执行：
+node scripts/web/update-baseline.mjs
 node scripts/web/serve.mjs --port 4173
 python3 -m unittest discover -s news
 python3 -m unittest discover -s economics
@@ -70,7 +72,7 @@ python3 -m unittest discover -s economics
 - 新闻等不可信文本用 textContent/严格转义；不将未清洗数据写入 innerHTML，外链安全并带 noopener noreferrer。
 - 不把密钥、个人数据放 JS、页面、URL 或 localStorage。浏览器存储用命名空间、校验、导入合并和可恢复备份。
 - 设备 Translator、SpeechSynthesis 等不可用时明确降级；不得暗换未声明在线服务。
-- Phase 2 不改功能/设计/缓存字节。未来获准改 web 时须在同一变更更新基线、说明差异，并用真实浏览器核对桌面/窄屏、加载、交互、错误与存储；音频/翻译/移动没有实测不得写通过。
+- 历史清单和代码中的历史指纹永不改写。未来获准改 web 时只运行 `update-baseline.mjs` 更新 `deployment/web-current.sha256`，在同一个变更审阅清单差异、说明变化，并用真实浏览器核对桌面/窄屏、加载、交互、错误与存储；不得为让检查变绿而盲目更新当前清单。音频/翻译/移动没有实测不得写通过。
 
 ## 8. 测试与验收基线
 

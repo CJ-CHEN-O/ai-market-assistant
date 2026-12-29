@@ -5,6 +5,7 @@ on:
     paths:
       - 'web/**'
       - 'deployment/web-5c39504.sha256'
+      - 'deployment/web-current.sha256'
       - 'scripts/web/**'
       - '.github/workflows/web-validate.yml'
   workflow_dispatch:
@@ -33,7 +34,7 @@ jobs:
       - name: Run existing economics tests
         run: python3 -m unittest discover -s economics
 
-      - name: Verify migrated source, scripts, JSON, references, and security
+      - name: Verify current source baseline, scripts, JSON, references, and security
         run: node scripts/web/verify.mjs
 
       - name: Build static Pages artifact locally
