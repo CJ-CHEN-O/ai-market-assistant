@@ -2,7 +2,7 @@
 
 一个面向个人使用的开源金融资讯与学习助手，重点是稳定、低成本、数据可追溯和英语金融阅读。项目当前处于基础整合阶段，不把路线图中的计划功能当作已上线能力。
 
-> 截至 2026-12-29：统一源码迁移在独立开发分支 `refactor/unify-source` 完成本地准备和验证，尚未合并、推送或部署。公开线上页面仍来自 `gh-pages:5c39504`，本阶段没有改变任何线上入口或功能。
+> 截至 Phase 2 收尾：负责人已验收统一源码迁移；收尾修正已在 `main` 与保留的 `refactor/unify-source` 上，本地 `main` 快进至收尾代码提交 `f9e24f6`。尚未推送 GitHub、启用工作流或部署，公开线上页面仍来自 `gh-pages:5c39504`，现有入口和功能未改变。
 
 ## 当前公开入口
 
@@ -69,7 +69,8 @@ python3 -m unittest discover -s economics
 ## 版本命名与路线
 
 - 旧页面出现的 “V1.3” 是历史根原型标识，桌面 “V2.0” 是未验收实验原型，不再代表正式产品版本。
-- 当前真实生产参考是 `gh-pages:5c39504`，阶段二候选源码在 `refactor/unify-source`；二者分开记录。
+- 当前真实生产参考是 `gh-pages:5c39504`，Phase 2 收尾源码已在本地 `main`，`refactor/unify-source` 保留在收尾代码提交供追溯；生产与本地源码分开记录。
+- Phase 2 已通过验收并完成本地快进合并；远端 `origin/main` 仍停在 `f29ecfa`，推送需另行批准。
 - 后续经批准的生产网页发布使用 `release/web-YYYY.MM.DD.N` 标签，例如 `release/web-2026.12.29.1`。开发阶段使用 Phase 1、Phase 2 等名称，见 [ROADMAP.md](ROADMAP.md)。
 
 ## 安全与免责声明

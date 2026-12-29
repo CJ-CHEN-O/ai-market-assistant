@@ -1,6 +1,6 @@
 # AI Market Assistant 项目交接文档
 
-> 基线：2026-12-29 Phase 2 本地验收候选。本文区分公开生产、本地阶段成果、已测试行为和仍未解决的问题。实时数据状态必须先看分支最新提交及 JSON 内部时间。
+> 基线：2026-12-30 Phase 2 收尾、本地快进合并完成，等待远端推送授权。本文区分公开生产、本地已合并成果、已测试行为和仍未解决的问题。实时数据状态必须先看分支最新提交及 JSON 内部时间。
 
 ## 1. 项目定位与原则
 
@@ -15,19 +15,19 @@ AI Market Assistant 是个人使用的金融资讯、行情、宏观日历和英
 
 工作目录是当前克隆根目录，唯一远程是公开的 `origin`。本文中的路径均相对仓库或批准的仓库外备份目录书写。
 
-2026-12-29 受保护基线：
+2026-12-30 本地收尾后状态：
 
 | 引用 | 提交 | 用途与规则 |
 |---|---|---|
-| `origin/main` | `f29ecfa` | 公开远程主线，本阶段没有推送 |
-| 本地 `main` | `2db52fe` | Phase 1 文档提交；比 origin/main 领先 1，不推送 |
-| 本地 `refactor/unify-source` | 从 `2db52fe` 创建 | Phase 2 开发候选；文档提交后的精确头以 `git log` 为准 |
+| `origin/main` | `f29ecfa` | 公开远程主线；没有推送，仍落后本地 |
+| 本地 `main` | 收尾代码 `f9e24f6` 及其上的状态同步文档提交 | Phase 1 文档、Phase 2 迁移与收尾已通过本地 `--ff-only` 合并；未推送 |
+| 本地 `refactor/unify-source` | `f9e24f6` | 保留的第二阶段开发分支，指向同一收尾代码提交；不删除 |
 | `origin/gh-pages` | `5c39504` | 当前公开 Pages 基线；独立历史，不合并、不覆盖 |
 | `origin/market-data` | `d7a5408` | 行情机器输出，保持独立 |
 | `origin/news-data` | `060b58c` | 新闻/日历机器输出，保持独立 |
 | `origin/v2-development` | `89aeb52` | 未验收旧 AI 原型，不直接合并 |
 
-仅本地的保护标签 `backup/phase1-2026-12-29/<分支名>` 指向原始五个头，不自动推送。旧页面 “V1.3” 是历史脚本标识，“V2.0” 是桌面原型；正式开发阶段使用 Phase N，未来经批准的生产网页标签使用 `release/web-YYYY.MM.DD.N`。
+仅本地的保护标签 `backup/phase1-2026-12-29/<分支名>` 指向原始五个头；`backup/phase2-accepted-2026-12-29` 指向已验收的 `4e4f2ae`。标签不自动推送。旧页面 “V1.3” 是历史脚本标识，“V2.0” 是桌面原型；正式开发阶段使用 Phase N，未来经批准的生产网页标签使用 `release/web-YYYY.MM.DD.N`。
 
 ## 3. 当前生产入口（Phase 2 未改变）
 
@@ -73,18 +73,21 @@ gh-pages:5c39504 --原样迁入--> main候选的 web/ -> dist/web-site -> 本地
 
 ## 5. 构建、检查、预览与发布准备
 
-- `scripts/web/verify.mjs`：验证基线、受跟踪/候选 JSON、外部 JS `node --check`、HTML 内联经典脚本编译、本地静态引用、前端敏感模式/禁止缓存文件名。
-- `scripts/web/build.mjs`：确认源与基线一致，只在受保护的 `dist/web-site/` 重建，逐字节核对并输出无时间戳的 `dist/web-build-manifest.json`；不会改 `web/`。
+- `scripts/web/verify.mjs`：按当前开发基线验证 `web/`，同时核对历史迁移证据清单自身指纹；再验证受跟踪/候选 JSON、外部 JS `node --check`、HTML 内联经典脚本编译、本地静态引用、前端敏感模式/禁止缓存文件名。任何列出的失败均返回非零。
+- `scripts/web/build.mjs`：确认源等于当前开发基线、历史证据未被改写，只在受保护的 `dist/web-site/` 重建，逐字节核对并输出无时间戳的 `dist/web-build-manifest.json`；不会改 `web/`。
+- `scripts/web/update-baseline.mjs`：只在未来经批准修改网页源码时更新 `deployment/web-current.sha256`，永不改历史清单；正常开发无须让网页保持旧版字节。
 - `scripts/web/serve.mjs`：仅 `127.0.0.1` 静态预览，默认读 `dist/web-site`，拒绝越界；`/preview/data/news.json` 虚拟映射到本地 Git 公开 `origin/news-data:news.json`，也支持 `--news-file` 公开导出文件。
 - `.github/workflows/web-validate.yml`：只在 PR/手动触发，仅 `contents: read`，运行两套 Python 测试和网页检查/构建，不含部署。尚未推送到 GitHub 运行。
 - `deployment/pages-release.workflow.yml.example`：未激活模板，不在 `.github/workflows/`。正式启用、配置保护环境、切换 Pages 来源都需另行批准。
 - `deployment/README.md`：本地命令、未来发布/回退和管理员步骤。
 
-本机实际结果（2026-12-29）：
+基线职责已分离：`deployment/web-5c39504.sha256` 是迁移证据，文件 SHA-256 固定为 `48415965d1ba88138f9e8ff26121b10a0f8f22dc4c9b478a3c71b1a578e257e2`；`deployment/web-current.sha256` 是当前受评审开发基线，Phase 2 收尾时与历史的文件集合相同。临时克隆实测：有意修改源码后未同步当前清单会失败；只更新当前清单后 verify/build/artifact 均通过而历史未变；篡改历史证据会被 verify 与 update 同时拒绝。
+
+本机实际结果（Phase 2 收尾复验）：
 
 - 源与构建制品：52/52，15,502,495 字节，目录摘要相同；重复构建清单 SHA-256 一致。
 - 既有 Python 测试 9 项全部通过：`news` 6、`economics` 3。
-- 校验通过：33 个 JSON、20 个外部 JS、6 个内联经典脚本、28 个 HTML/CSS 本地引用；52 个前端文件敏感扫描 0 项。
+- 校验通过：33 个 JSON、21 个外部 JS（含新增工具）、6 个内联经典脚本、28 个 HTML/CSS 本地引用；52 个前端文件敏感扫描 0 项，历史证据指纹正确。
 - 本地 Chrome 159 无界面实测见第 7 节；未安装 npm/pip 包，未调用真实 DeepSeek。
 
 ## 6. 数据与已知运行问题（未被 Phase 2 修复）
@@ -118,25 +121,31 @@ gh-pages:5c39504 --原样迁入--> main候选的 web/ -> dist/web-site -> 本地
 - `manifests\`：Git 27 项和桌面 12 项校验全匹配；验证记录可解析。
 - `restore-verification\`：从镜像、bundle 各恢复的副本，两者严格 fsck 通过，五个历史的对象与文档 blob 一致。
 
+第二阶段合并前另建 `..\ai-market-assistant-backups\phase2-premerge-20261230-000139\`：独立裸镜像和 `--all` bundle 包含 `main:2db52fe`、`refactor/unify-source:4e4f2ae`、远程跟踪引用、五个 Phase 1 标签和新的 Phase 2 标签；bundle SHA-256 为 `79044703537EE994E15AF657711D8C7A844F53F7EF8F060A355EEE3D4E445289`。其 `verification\web-build-manifest.json` 是候选构建清单副本。镜像与 bundle 各恢复到新目录后严格 fsck、六个分支/提交和标签核对均通过，27 项校验清单无遗漏。该备份早于收尾提交 `11bc454`/`f9e24f6`，完整最终状态以本地 main 和后续备份为准。
+
 恢复只在新目录演练；不要覆盖原始克隆、桌面或从备份强推远程。
 
-## 9. 统一与发布后续步骤（本阶段只准备）
+## 9. Phase 2 已完成状态与未执行动作
 
-Phase 2 已在独立分支完成源码统一和本地工具，下列动作均未执行：
+Phase 2 的迁移、文档、测试和收尾已完成：负责人阶段性验收后批准仅本地快进；`main` 已从 `2db52fe` 以 `--ff-only` 到 `f9e24f6`，远端 `origin/main` 仍为 `f29ecfa`。原分支、保护标签、桌面副本和备份均保留。下列动作没有执行：没有推送任何分支或标签；没有触发远端 CI；没有启用/复制发布模板；没有部署、修改 Pages 来源或线上数据；没有进入 Phase 3 或新增功能。
 
-1. 负责人验收报告并决定是否合并 `refactor/unify-source`；推送和合并另行授权。
-2. 管理员配置受保护的 `github-pages` 环境、审批、限制可部署标签；当前未改设置。
-3. 经单独切页批准，建立 `release/web-YYYY.MM.DD.N` 标签，把未启用模板审核后放入 `.github/workflows/`，才由管理员把 Pages 来源改为 GitHub Actions。
-4. 模板只手动触发，需发布标签和 `DEPLOY` 确认；构建重新验证后部署 `dist/web-site`，默认 `/` 静态快照及既有 URL/设计保持不变。
-5. 回退优先重发上一个已验证标签，紧急时管理员切回冻结 `gh-pages`；不删除旧分支。
+## 10. 安全推送 GitHub 与远端 CI 验证方案（等待批准，尚未执行）
 
-## 10. 后续优先级
+1. 获批后先确认工作树干净、本地 main 同步文档后的完整提交、origin/main 仍为 f29ecfa 且可快进；不推送 backup/* 本地标签，不使用 force。
+2. 推荐先创建一个指向待推送最终 main 提交的临时验证分支，仅推送该分支，不先推送 main。三个活动工作流都没有普通 feature 分支 push 触发器，所以单推验证分支不会运行采集或部署。
+3. 在 GitHub 向 main 发起草稿 PR，触发 `web-validate.yml` 的 pull_request。该作业只有 contents: read，固定官方 actions 提交，运行 news/economics 共 9 测试、当前基线/历史指纹、JSON、JS、引用、安全、构建和制品比对；不含 secrets、写权限或部署。注意 workflow 只在路径变更匹配时进入，本阶段 diff 包含匹配文件。
+4. 若 PR CI 失败，停止，不推送 main；在可回退分支修正并重新验证。通过后，再普通快进推送本地 main 到 origin/main。
+5. 预计 main push 触发集合：market-feed 无（未改 market-feed/** 或其工作流）；news-feed 无（未改 economics/**、news/*.py、news/sources.json 或其工作流）；web-validate 无 push 触发器；Pages 发布模板在目录外无触发器。合并后可在 GitHub 手动 Dispatch web-validate 作为只读远端复验。
+6. 现有 market-feed/news-feed 的 schedule 与 workflow_dispatch 始终是独立事件，它们可能按自己的计划运行并更新数据分支，不受本次源码 push 开关控制；这不是源码 push 触发的新发布，也不能在 GitHub 设置外承诺确切时刻。
+7. 推送后重新只读核对远程：main 到达批准提交；gh-pages、v2-development 不变；market-data/news-data 仅可能因既有自动任务正常前进。任何 Pages 切换、生产发布、标签推送或数据分支干预都需要后续单独授权。
 
-- P0：验收本候选；保护 main/gh-pages/数据分支和备份；若继续生产切换先做受保护环境和回滚演练。
-- P1：诊断自动调度实际间隔，修 BLS/华尔街/ETF/跨年日历，数据时间和错误可观测；统一发布正式切换后停止手工维护 gh-pages。
+## 11. 后续优先级
+
+- P0：等待并审查远端推送授权；如获批，按上一节先验证后推送，保护 main/gh-pages/数据分支和备份。
+- P1：Phase 3 暂未批准；后续优先诊断自动调度实际间隔，修 BLS/华尔街/ETF/跨年日历，使数据时间和错误可观测。
 - P1/P2：在确定性规则上改善新闻重复/事件聚合和测试，固定样例人工验收。
 - P2/P3：稳定性后再审批受预算约束的 AI 摘要/影响、个性化、账户和客户端；V2 不直接合并。
 
-## 11. 文档维护
+## 12. 文档维护
 
 HANDOVER 记录事实和方案；AGENTS 是工程规则；BACKLOG 记录需求及真实状态，不自动授权开发；ROADMAP 管阶段；CHANGELOG 只写已验证交付并明确是否上线；README 面向使用者。文档不得夸大测试、完成或生产状态。
