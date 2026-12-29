@@ -1,6 +1,6 @@
 # AI Market Assistant 项目交接文档
 
-> 基线：2026-12-30 Phase 2 收尾、本地快进合并完成，等待远端推送授权。本文区分公开生产、本地已合并成果、已测试行为和仍未解决的问题。实时数据状态必须先看分支最新提交及 JSON 内部时间。
+> 基线：2026-12-30 Phase 2 收尾已通过 GitHub 草稿 PR CI，main 已非强制快进同步并在远端 main 再次通过只读 CI；等待负责人决定是否进入 Phase 3。本文区分公开生产、已同步验收源码、验证记录文档和仍未解决的问题。
 
 ## 1. 项目定位与原则
 
@@ -15,19 +15,20 @@ AI Market Assistant 是个人使用的金融资讯、行情、宏观日历和英
 
 工作目录是当前克隆根目录，唯一远程是公开的 `origin`。本文中的路径均相对仓库或批准的仓库外备份目录书写。
 
-2026-12-30 本地收尾后状态：
+2026-12-30 远端验证后状态：
 
 | 引用 | 提交 | 用途与规则 |
 |---|---|---|
-| `origin/main` | `f29ecfa` | 公开远程主线；没有推送，仍落后本地 |
-| 本地 `main` | 收尾代码 `f9e24f6` 及其上的状态同步文档提交 | Phase 1 文档、Phase 2 迁移与收尾已通过本地 `--ff-only` 合并；未推送 |
+| `origin/main` | 验收源码 `85e7f02`，其后为本状态记录文档提交 | 已从 `f29ecfa` 非强制快进；PR CI 与同步后只读 CI 均成功 |
+| 本地 `main` | 与 `origin/main` 同步，验收代码仍为 `85e7f02` | Phase 1 文档、Phase 2 迁移、收尾和远端验证记录；工作树应保持干净 |
+| `origin/verify/phase2-85e7f02-ci` | `85e7f02` | 独立远端验证分支，仅用于草稿 PR CI；不是发布分支 |
 | 本地 `refactor/unify-source` | `f9e24f6` | 保留的第二阶段开发分支，指向同一收尾代码提交；不删除 |
 | `origin/gh-pages` | `5c39504` | 当前公开 Pages 基线；独立历史，不合并、不覆盖 |
 | `origin/market-data` | `d7a5408` | 行情机器输出，保持独立 |
 | `origin/news-data` | `060b58c` | 新闻/日历机器输出，保持独立 |
 | `origin/v2-development` | `89aeb52` | 未验收旧 AI 原型，不直接合并 |
 
-仅本地的保护标签 `backup/phase1-2026-12-29/<分支名>` 指向原始五个头；`backup/phase2-accepted-2026-12-29` 指向已验收的 `4e4f2ae`。标签不自动推送。旧页面 “V1.3” 是历史脚本标识，“V2.0” 是桌面原型；正式开发阶段使用 Phase N，未来经批准的生产网页标签使用 `release/web-YYYY.MM.DD.N`。
+仅本地的保护标签 `backup/phase1-2026-12-29/<分支名>` 指向原始五个头；`backup/phase2-accepted-2026-12-29` 指向已验收的 `4e4f2ae`，`backup/phase2-closed-2026-12-30` 指向本地最终收尾 `85e7f02`。远端 `backup/*` 标签数量为 0，本次没有推送任何标签。旧页面 “V1.3” 是历史脚本标识，“V2.0” 是桌面原型；正式开发阶段使用 Phase N，未来经批准的生产网页标签使用 `release/web-YYYY.MM.DD.N`。
 
 ## 3. 当前生产入口（Phase 2 未改变）
 
@@ -77,7 +78,7 @@ gh-pages:5c39504 --原样迁入--> main候选的 web/ -> dist/web-site -> 本地
 - `scripts/web/build.mjs`：确认源等于当前开发基线、历史证据未被改写，只在受保护的 `dist/web-site/` 重建，逐字节核对并输出无时间戳的 `dist/web-build-manifest.json`；不会改 `web/`。
 - `scripts/web/update-baseline.mjs`：只在未来经批准修改网页源码时更新 `deployment/web-current.sha256`，永不改历史清单；正常开发无须让网页保持旧版字节。
 - `scripts/web/serve.mjs`：仅 `127.0.0.1` 静态预览，默认读 `dist/web-site`，拒绝越界；`/preview/data/news.json` 虚拟映射到本地 Git 公开 `origin/news-data:news.json`，也支持 `--news-file` 公开导出文件。
-- `.github/workflows/web-validate.yml`：只在 PR/手动触发，仅 `contents: read`，运行两套 Python 测试和网页检查/构建，不含部署。尚未推送到 GitHub 运行。
+- `.github/workflows/web-validate.yml`：只在 PR/手动触发，仅 `contents: read`，运行两套 Python 测试和网页检查/构建，不含部署。已在 GitHub 的草稿 PR #2（run 52564028331）和同步后的 main（run 52564436877）实际运行成功，全部步骤绿灯。
 - `deployment/pages-release.workflow.yml.example`：未激活模板，不在 `.github/workflows/`。正式启用、配置保护环境、切换 Pages 来源都需另行批准。
 - `deployment/README.md`：本地命令、未来发布/回退和管理员步骤。
 
@@ -125,24 +126,29 @@ gh-pages:5c39504 --原样迁入--> main候选的 web/ -> dist/web-site -> 本地
 
 恢复只在新目录演练；不要覆盖原始克隆、桌面或从备份强推远程。
 
-## 9. Phase 2 已完成状态与未执行动作
+## 9. Phase 2 远端验证、同步与未执行动作
 
-Phase 2 的迁移、文档、测试和收尾已完成：负责人阶段性验收后批准仅本地快进；`main` 已从 `2db52fe` 以 `--ff-only` 到 `f9e24f6`，远端 `origin/main` 仍为 `f29ecfa`。原分支、保护标签、桌面副本和备份均保留。下列动作没有执行：没有推送任何分支或标签；没有触发远端 CI；没有启用/复制发布模板；没有部署、修改 Pages 来源或线上数据；没有进入 Phase 3 或新增功能。
+负责人完成 GCM 认证后，用已认证只读 API 确认账号 `CJ-CHEN-O`、仓库 `admin/push/maintain` 权限、远程 main `f29ecfa`、`protected=false`、有效规则集 0。实际操作记录：
 
-## 10. 安全推送 GitHub 与远端 CI 验证方案（等待批准，尚未执行）
+1. 推送独立验证分支 `verify/phase2-85e7f02-ci:85e7f02`；单推分支后该分支工作流运行数 0，未触发采集或 Pages。
+2. 创建草稿 PR #2：<https://github.com/CJ-CHEN-O/ai-market-assistant/pull/2>。`Validate web source` run 52564028331（pull_request，PR 合并引用 `081bec316c8515c8045ac28af8d0c3bb38ac8509`）全部步骤成功：<https://github.com/CJ-CHEN-O/ai-market-assistant/actions/runs/52564028331>。
+3. PR 日志实际结果：news 6 项、economics 3 项通过；52/52 文件、15,502,495 字节；33 JSON、21 外部 JS、6 内联脚本、28 引用、安全 0 项；构建与制品摘要 `8392109ba35fcc587554897f4612f999d3b19eb0e609c7630b8ab80b74b62520`。
+4. PR 绿灯后以普通推送将远程 main `f29ecfa..85e7f02` 快进，没有 force。随后运行列表没有新增 market-feed、news-feed 或 Pages 构建事件；PR #2 因 main 已包含 head 提交显示 closed/merged。
+5. 对远端 main 手动 Dispatch 只读 workflow：run 52564436877，event=workflow_dispatch、head/main、headSha=`85e7f02c1e102e1334b63497a90a0ec55372e879`、conclusion=success，全部步骤成功：<https://github.com/CJ-CHEN-O/ai-market-assistant/actions/runs/52564436877>。日志确认相同 9 项测试、校验计数与构建摘要。
+6. 同步后只读 API 确认：gh-pages `5c39504`、market-data `d7a5408`、news-data `060b58c`、v2-development `89aeb52` 均未变；远程 `backup/*` 标签数 0；Pages 仍 `built`、legacy、source=`gh-pages /`，最近构建仍是 gh-pages `5c39504`（2026-12-26）。
+7. 本验证记录文档经独立本地提交后同步到 main；因此远端 main 在验收代码 `85e7f02` 之上会再有一个仅文档提交。Phase 3、生产切换、发布模板启用、Pages 设置、数据分支干预仍须单独批准；保护标签始终只在本地。
 
-1. 获批后先确认工作树干净、本地 main 同步文档后的完整提交、origin/main 仍为 f29ecfa 且可快进；不推送 backup/* 本地标签，不使用 force。
-2. 推荐先创建一个指向待推送最终 main 提交的临时验证分支，仅推送该分支，不先推送 main。三个活动工作流都没有普通 feature 分支 push 触发器，所以单推验证分支不会运行采集或部署。
-3. 在 GitHub 向 main 发起草稿 PR，触发 `web-validate.yml` 的 pull_request。该作业只有 contents: read，固定官方 actions 提交，运行 news/economics 共 9 测试、当前基线/历史指纹、JSON、JS、引用、安全、构建和制品比对；不含 secrets、写权限或部署。注意 workflow 只在路径变更匹配时进入，本阶段 diff 包含匹配文件。
-4. 若 PR CI 失败，停止，不推送 main；在可回退分支修正并重新验证。通过后，再普通快进推送本地 main 到 origin/main。
-5. 预计 main push 触发集合：market-feed 无（未改 market-feed/** 或其工作流）；news-feed 无（未改 economics/**、news/*.py、news/sources.json 或其工作流）；web-validate 无 push 触发器；Pages 发布模板在目录外无触发器。合并后可在 GitHub 手动 Dispatch web-validate 作为只读远端复验。
-6. 现有 market-feed/news-feed 的 schedule 与 workflow_dispatch 始终是独立事件，它们可能按自己的计划运行并更新数据分支，不受本次源码 push 开关控制；这不是源码 push 触发的新发布，也不能在 GitHub 设置外承诺确切时刻。
-7. 推送后重新只读核对远程：main 到达批准提交；gh-pages、v2-development 不变；market-data/news-data 仅可能因既有自动任务正常前进。任何 Pages 切换、生产发布、标签推送或数据分支干预都需要后续单独授权。
+## 10. 远端工作流实测与发布边界
+
+- 远程活动工作流：`Refresh market data`、`Public news index`、`Validate web source`，以及 GitHub 动态 `pages-build-deployment`。模板文件不在 workflows 目录，不会运行。
+- 本次 main push 后，行情和新闻最新运行仍是推送前的 schedule：Refresh #23（run 52481523378，8:26 UTC，旧 main f29）和 Public news #28（run 52506232879，11:00 UTC，旧 main f29）；没有由本次 push 启动的新采集。
+- 最新 Pages 运行仍是动态 `pages build and deployment` #35（run 51904250484，gh-pages `5c39504`，2026-12-26），没有新部署。
+- 现有 schedule/手动触发的采集能力保留且独立于源码 push，未来可能照常更新数据分支；这属于既有自动化，不是本阶段新部署，也不能由本仓库提交承诺精确触发时刻。
 
 ## 11. 后续优先级
 
-- P0：等待并审查远端推送授权；如获批，按上一节先验证后推送，保护 main/gh-pages/数据分支和备份。
-- P1：Phase 3 暂未批准；后续优先诊断自动调度实际间隔，修 BLS/华尔街/ETF/跨年日历，使数据时间和错误可观测。
+- P0：Phase 2 远端同步、CI 与文档记录完成；等待负责人批准是否进入 Phase 3，不自行启动。
+- P1：后续若批准，优先诊断自动调度实际间隔，修 BLS/华尔街/ETF/跨年日历，使数据时间和错误可观测。
 - P1/P2：在确定性规则上改善新闻重复/事件聚合和测试，固定样例人工验收。
 - P2/P3：稳定性后再审批受预算约束的 AI 摘要/影响、个性化、账户和客户端；V2 不直接合并。
 

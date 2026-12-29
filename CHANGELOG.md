@@ -2,6 +2,17 @@
 
 本文件记录实际完成并验证的仓库变更；生产发布必须明确标注发布标签、范围、验证和回退点。未合并、未推送或未部署的候选不得写成“已上线”。
 
+## 2026-12-30 — GitHub 远端同步、PR CI 与 main 复验
+
+- 通过 Git Credential Manager 新授权完成认证；账号 `CJ-CHEN-O` 对仓库有 admin/push 权限。远程 main 为 `f29ecfa`，分支保护未启用、有效规则集为 0。
+- 创建并推送独立验证分支 `verify/phase2-85e7f02-ci`，指向验收基线 `85e7f02`；单推该分支没有触发任何工作流，也没有推送任何 `backup/*` 标签。
+- 创建草稿 PR #2：<https://github.com/CJ-CHEN-O/ai-market-assistant/pull/2>。触发 `Validate web source`（run 52564028331）：<https://github.com/CJ-CHEN-O/ai-market-assistant/actions/runs/52564028331>，全部步骤成功。
+- PR 日志实际确认 news 6 项、economics 3 项测试通过；52/52 文件、15,502,495 字节；33 JSON、21 外部 JS、6 内联脚本、28 引用、0 安全发现；构建及制品逐字节一致，目录树摘要 `8392109ba35fcc587554897f4612f999d3b19eb0e609c7630b8ab80b74b62520`。
+- PR 通过后以普通非强制推送将 `origin/main` 从 `f29ecfa` 快进至 `85e7f02`。随后检查运行记录，没有新增行情、新闻或 Pages 构建运行。
+- 对远端 main 手动触发只读 `web-validate`（run 52564436877）：<https://github.com/CJ-CHEN-O/ai-market-assistant/actions/runs/52564436877>，全部步骤成功；日志记录源提交 `85e7f02c1e102e1334b63497a90a0ec55372e879`，测试、基线和构建摘要与 PR 验证一致。
+- 同步后 `gh-pages:5c39504`、`market-data:d7a5408`、`news-data:060b58c`、`v2-development:89aeb52` 未变；Pages 仍为 legacy `gh-pages` 构建，未启用发布模板、未部署、未修改线上页面或数据。
+- 同步 HANDOVER、ROADMAP、BACKLOG、README、AGENTS、部署手册和本日志，记录真实远端验证结果；这些文档经单独本地提交后同步到 main。
+
 ## 2026-12-30 — Phase 2 收尾与本地快进合并（未推送、未部署）
 
 - 合并前在仓库外新增阶段二镜像、全历史 bundle、SHA-256 和恢复验证，保留验收提交 `4e4f2ae`；新增仅本地标签 `backup/phase2-accepted-2026-12-29`。

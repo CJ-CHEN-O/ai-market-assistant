@@ -92,4 +92,4 @@ python3 -m unittest discover -s economics
 
 ## 10. 发布纪律
 
-Phase 2 已通过验收并完成本地快进合并，尚未推送 GitHub、未启用生产部署，Phase 3 未获批准。任何推送、上线、切页、启用模板、改 Pages 来源或恢复默认首页行为都等待负责人单独确认；文档必须区分本地已合并、远端未更新、生产未部署。
+Phase 2 已通过验收，验收代码 `85e7f02` 已在草稿 PR CI 和远端 main 只读复验中通过，并由普通非强制快进同步到 GitHub；远端验证分支、运行记录见 HANDOVER/CHANGELOG。未启用新生产部署，Pages 仍为 legacy gh-pages，Phase 3 未获批准。任何新推送、上线、切页、启用模板、改 Pages 来源或恢复默认首页行为仍等待负责人单独确认；文档必须区分源码已同步、生产未部署。

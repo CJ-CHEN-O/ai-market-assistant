@@ -49,7 +49,7 @@ python3 -m unittest discover -s news
 python3 -m unittest discover -s economics
 ```
 
-`.github/workflows/web-validate.yml` 把这些检查放在 PR/手动验证作业中，只用官方固定 SHA 的 actions、只读权限，无部署能力。它尚未推送到 GitHub 实际运行。
+`.github/workflows/web-validate.yml` 把这些检查放在 PR/手动验证作业中，只用官方固定 SHA 的 actions、只读权限，无部署能力。它已在 GitHub 草稿 PR #2（run 52564028331）和同步后的 main（run 52564436877）实际运行成功；这两个运行只验证源码与构建制品，没有上传/部署 Pages。
 
 ## 4. 本地预览
 
