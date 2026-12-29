@@ -34,6 +34,7 @@ function section(name, detail) {
 
 function failLine(message) {
   console.error(`- ${message}`)
+  failures.push(message)
 }
 
 const args = process.argv.slice(2)
