@@ -1,174 +1,142 @@
 # AI Market Assistant 项目交接文档
 
-> 交接基线：2026-12-29 22:31（北京时间）。本文描述仓库事实、运行边界和已批准的后续方案。历史快照和当前状态必须区分；涉及实时数据时，先核对分支最新提交和 JSON 内的检查时间。
+> 基线：2026-12-29 Phase 2 本地验收候选。本文区分公开生产、本地阶段成果、已测试行为和仍未解决的问题。实时数据状态必须先看分支最新提交及 JSON 内部时间。
 
-## 1. 项目定位与首要原则
+## 1. 项目定位与原则
 
-AI Market Assistant 是个人使用的金融资讯、行情、宏观日历和英语学习助手。当前阶段优先保证数据可信、系统稳定、成本低、可回退；新增 AI、用户系统、社区、移动端和商业化功能必须另行确认，不得因为写入 BACKLOG 就自动开发。
+AI Market Assistant 是个人使用的金融资讯、行情、宏观日历和英语学习助手。当前优先保证数据可信、稳定、低成本、可回退；新增 AI、用户系统、社区、移动端和商业化必须另行确认。
 
-- 个人使用的核心目标是可靠，不以“页面已经画出来”代替数据真实、新鲜和可恢复。
-- 只使用公开、免费或明确获准的接口，不擅自接入付费服务。
-- 密钥、个人缓存、学习记录、备份和本地数据库不进入公开仓库。
-- 开发前先读本文件、`AGENTS.md`、相关源码、`ROADMAP.md`、`BACKLOG.md` 和 `CHANGELOG.md`。文档状态可能滞后，必须以代码、Git 和实测为准并同步纠正。
+- 个人使用的核心目标是可靠，不以页面已经画出代替数据真实、新鲜和可恢复。
+- 只使用公开、免费或明确获准的接口，不擅自接入付费服务或模型。
+- 密钥、个人缓存、学习记录、本地数据库和外部备份不进入公开仓库。
+- 开发前读本文件、AGENTS、相关源码、ROADMAP、BACKLOG、CHANGELOG；状态以 Git、实测和正式验收为准。
 
-## 2. 仓库与分支总览
+## 2. 仓库、分支与版本命名
 
-工作目录为 `C:\Users\C-H\Projects\ai-market-assistant`。唯一远程是公开仓库 `CJ-CHEN-O/ai-market-assistant` 的 `origin`。
+工作目录是当前克隆根目录，唯一远程是公开的 `origin`。本文中的路径均相对仓库或批准的仓库外备份目录书写。
 
-下表是第一阶段文档提交前的受保护基线：
+2026-12-29 受保护基线：
 
-| 分支/引用 | 基线提交 | 用途 | 修改规则 |
-|---|---|---|---|
-| `main` / `origin/main` | `f29ecfa` | 主线源码、文档和后台工作流 | 后续日常开发的唯一源码主线；第一阶段只新增本地文档提交，未推送 |
-| `origin/gh-pages` | `5c39504` | GitHub Pages 实际公开的静态前端 | 独立历史的孤儿分支；不得当作普通分支合并或覆盖 |
-| `origin/market-data` | `d7a5408` | 行情工作流生成的 JSON | 机器输出；不手工修复或把运行历史合入 main |
-| `origin/news-data` | `060b58c` | 新闻、ETF、日历和宏观值 JSON | 机器输出；公开历史可能长于 30 天页面窗口 |
-| `origin/v2-development` | `89aeb52` | 早期 V2 AI 原型 | 仅作历史参考；真实 API、新来源和界面均未完成验收，不直接合并 |
-
-`main` 与 `gh-pages` 没有共同祖先。`main` 当前只有较简单的本地新闻阅读器；`preview/` 下的大部分线上功能只存在于 `gh-pages`，不能在未备份时重置或覆盖该分支。
-
-第一阶段已在本仓库建立五个仅本地的保护标签，名称形式为 `backup/phase1-2026-12-29/<分支名>`，分别指向上述原始提交。标签不随普通 `git push` 自动推送；未经明确授权不要推送标签。
-
-## 3. 当前发布入口与可访问性
-
-2026-12-29 对公开地址做了只读 HEAD 检查，下列入口返回 HTTP 200（Pages 文件最后修改时间为 2026-12-26 05:40 UTC 左右）：
-
-| 入口 | 当前性质和注意点 |
-|---|---|
-| `https://cj-chen-o.github.io/ai-market-assistant/` | 默认首页是约 520 KB 的静态快照，页面标示数据生成于 2026-12-24 23:28；不要当作实时行情 |
-| `https://cj-chen-o.github.io/ai-market-assistant/preview/` | 动态行情主页，运行时读取 `market-data` 等公开原始文件；这是主要的动态应用入口 |
-| `https://cj-chen-o.github.io/ai-market-assistant/preview/news.html` | 较完整的线上新闻、早晚模板简报、阅读和学习入口 |
-| `https://cj-chen-o.github.io/ai-market-assistant/preview/calendar.html` | 财经日历，读取 `news-data/schedule.json`、`values.json` 并带有公开备用快照 |
-| GitHub Raw 的 `market-data`、`news-data` | 网页运行时直接读取的公开数据；GitHub API Contents 仅是部分场景的镜像回退 |
-
-Pages 当前由 `gh-pages` 分支服务。仓库中没有从 `main` 自动部署 Pages 的工作流；发布依赖直接维护 `gh-pages`。在统一发布方案获批并切换前，不手工改动或强制推送该分支。
-
-## 4. 技术架构和数据流
-
-```text
-公开行情接口 ──> market-feed/*.mjs ──> GitHub Actions ──> market-data ──┐
-公开 RSS/Official Calendars ──> news/economics ──> GitHub Actions ──> news-data ──┤
-                                                                                    v
-用户浏览器 <── GitHub Pages（gh-pages 的 index.html / preview/）<── 原始 GitHub 文件
-                                                                    └─ 内嵌备用快照
-
-桌面旧 V2 / main 旧 Python 原型 ──> DeepSeek API（可选，历史原型，不在自动发布链路）
-```
-
-### 4.1 后台自动采集
-
-- `market-feed/update.mjs` 调度 `api.mjs`、`macro.mjs`；`api.mjs` 读取 `market-feed/data.json`。
-- Yahoo Finance 非官方 chart 接口用于指数、加密、外汇、宏观序列及大部分 K 线；A 股部分 K 线回退腾讯接口；OKX 公共接口用于商品和部分加密 K 线。
-- 输出包括 4 组报价、8 个 RSS 缓存、9 个标的 × 6 周期的 K 线以及美元指数/美债 10 年/布油宏观序列。
-- `news/collect.py` 从 `sources.json` 抓取公开 RSS；Google News 来源核对发布者域名；`news/update.py` 本地用 SQLite，公开模式导出 `news.json`。
-- `news/flows.py` 从 Farside 投资者页面校验并提取 BTC/ETH/SOL ETF 日流量。
-- `economics/releases.py` 更新 BLS/BEA/美联储日历；`economics/values.py` 只把已经发布的期次值关联到对应日程。
-- `.github/workflows/market-feed.yml` 计划每 5 分钟执行；`.github/workflows/news-feed.yml` 计划每小时第 04、14……54 分钟执行，并由行情工作流在新闻超过 15 分钟未检查时补跑。
-
-定时表达式是目标，不是成功保证。2026-12-29 检查时实际成功发布间隔常达数小时；免费 GitHub Actions 的调度、排队和运行日志仍需在后续阶段定位。数据文件里的时间字段不能混用：
-
-- 行情顶层 `time` 表示文件内容最后一次变化，不是每次检查时间。
-- 报价对象的 `t`/源时间表示上游报价产生时间。
-- `macro.json` 的 `checked`、`news.json` 的 `checked` 表示较接近最近成功检查的时间。
-
-### 4.2 线上前端模块
-
-| 位置 | 作用 |
-|---|---|
-| `gh-pages:index.html` | 单文件静态快照，含行情、双语阅读、收藏、单词和词典解释；无完整动态服务链路 |
-| `gh-pages:preview/index.html` | 主行情页，约 3.56 MB，内嵌大量备用数据并动态刷新报价、图表、快讯、交易时段、换汇 |
-| `preview/sessions.js` | A 股/美股常规时段、周末和硬编码节假日；只覆盖代码声明年份，临时公告未自动采集 |
-| `preview/fresh.js` | 新闻原始文件、GitHub API 与 localStorage 的选择；不以较旧结果覆盖较新结果 |
-| `preview/news.html` | 新闻中心，整合筛选、收藏、来源状态、详情和阅读学习模块 |
-| `preview/priority.js` | 不联网、不用模型的标题评分与有限去重规则 |
-| `preview/brief.js` | 每天北京时间 07:00、21:00 的规则模板简报；不是生成式 AI 简报 |
-| `preview/voices.js` | 从标题识别明确报道的人物言论；匹配不等于核实原话 |
-| `preview/review.js` | 用事件当时已经完成的历史 K 线做跨资产回看；离线备用为 `review-cache.json` |
-| `preview/indicators.js`、`calendar.html` | 官方日历和实际发布值关联、周/月视图和倒计时 |
-| `preview/reading.js`、`language.js`、`study.js`、`library.js`、`lex/` | 分词解释、朗读、可选设备翻译、单词本、间隔复习、研究笔记、本地备份 |
-
-学习进度保存在浏览器 `localStorage`，没有云同步。一般整句翻译依赖支持 `Translator` API 且装有语言包的浏览器，当前实现按桌面 Chrome 能力设计；不可用时必须显示降级提示，不能改用未声明的在线翻译。根 `index.html` 使用另一套较早的静态交互，不能与 `preview/news.html` 混为同一实现。
-
-### 4.3 旧脚本和 V2 原型
-
-当前 `main` 根目录的 `main.py`、`dashboard.py`、`ai_analyzer.py`、`market_price.py`、`market_alert.py`、`news_fetcher.py` 是早期脚本，不在两个自动工作流中。根 `main.py` 读取 `DEEPSEEK_API_KEY` 后调用 DeepSeek，只应视为需要另行评估成本的实验入口。
-
-桌面 `C:\Users\C-H\Desktop\AI-Market-Assistant-V2` 不是 Git 工作树。其 `main.py`、`market.py`、`config.py` 与 `origin/v2-development` 相同；另含生成的 `dashboard.html`、`groups.json`、`news_cache.json` 和批处理文件。V2 提供结构化分析、事件归组、中文模板简报及每次运行尝试上限的代码原型，但未联机验证，不得直接上生产。
-
-## 5. 数据来源、依赖与风险边界
-
-- 运行依赖：后台以 Python 标准库、Node 内置模块为主；仓库尚无 `requirements.txt`、`package.json` 或锁文件，依赖 GitHub runner 预装版本。
-- 免费网络来源：Yahoo、OKX、腾讯、Farside、Google News RSS、官方日历和 RSS；它们没有付费 SLA，可能限流、改版或延迟。
-- AI 网络来源：仅旧脚本/V2 使用 `DEEPSEEK_API_KEY` 和 `api.deepseek.com`；线上 `gh-pages` 自动发布链路没有模型密钥。
-- 2026-12-29 快照中，`news.json` 有 2784 条 30 天项目；BLS RSS 403、华尔街见闻 429，Farside 三种 ETF 流量仍处于错误状态并保留旧值；BLS 日历停更且未覆盖下一年。此类旧值必须标明最后成功时间。
-- 同日检查时 `market-data` 最近成功检查约为 16:26（北京时间），`news-data` 新闻检查约为 19:00；实际新鲜度要在使用时重新核对，不能引用本文件的旧数字代替监控。
-- 共同密钥与环境变量名：`DEEPSEEK_API_KEY`。值只允许放环境变量或受保护的秘密配置，不得出现在源码、文档、日志、截图或提交中。
-- `news/data/`、`.env`、`news_cache.json`、`dashboard.html`、`groups.json`、SQLite 备份及本阶段外部备份均不得提交。清理浏览器站点数据会删除本地学习记录，用户应使用导出功能。
-
-## 6. 已完成、未验收与尚未开发
-
-**已有可运行代码和实际数据证据**：后台采集、公开 JSON、Pages 动态行情/日历/基础新闻页；规则评级、规则早晚模板简报、历史回看、学习/笔记/复习的原型实现。
-
-**明确待修问题**：定时任务实际频率远低于目标；BLS、华尔街见闻和 ETF 来源异常；旧新闻重复、BLS 跨年日历缺失；默认首页为静态旧快照；文档/发布分支漂移；部分失败被 catch 或“流程成功”掩盖，缺少主动告警。
-
-**未验证事项**：本项目旧的 9 个 Python 单元测试尚未由本次交接运行；没有完整的前端自动化和手机/桌面交互验收证据；V2 DeepSeek 输出质量、费用和新增来源未验证。
-
-**尚未形成生产能力**：把生成式翻译、摘要、影响分析或 AI 简报稳定接入自动新闻流程；市场预期值、跨资产收益、个性化、云账户、社区、客户端均未形成已验收产品。以后实现 AI 输出时必须区分事实、推断、来源和不确定性，并有硬性费用上限及故障回退。
-
-## 7. 第一阶段备份与恢复
-
-完整副本位于仓库工作树之外：`C:\Users\C-H\Projects\ai-market-assistant-backups\phase1-20261229-2253`。该路径不归 Git 管理，不得改为仓库内部目录。
-
-| 备份项 | 位置（相对备份根目录） | 用途 |
+| 引用 | 提交 | 用途与规则 |
 |---|---|---|
-| Git 裸镜像 | `repository\ai-market-assistant-mirror.git` | 独立对象库；保留提交历史、原始远程引用、五个本地分支头和保护标签 |
-| Git 全量 bundle | `repository\ai-market-assistant-full.bundle` | 单文件全历史可恢复副本，含 `--all` 引用 |
-| 桌面旧 V2 | `desktop-v2\AI-Market-Assistant-V2\` | 原始目录逐文件复制，包括 `__pycache__`、AI 缓存、分组和生成网页 |
-| 桌面校验清单 | `manifests\desktop-v2-SHA256SUMS.txt`、`desktop-v2-verification.json` | 逐文件大小、SHA-256 和一致性结果 |
-| Git 校验记录 | `manifests\git-backup-verification.json` 等 | 引用、对象完整性、bundle、恢复演练结果 |
+| `origin/main` | `f29ecfa` | 公开远程主线，本阶段没有推送 |
+| 本地 `main` | `2db52fe` | Phase 1 文档提交；比 origin/main 领先 1，不推送 |
+| 本地 `refactor/unify-source` | 从 `2db52fe` 创建 | Phase 2 开发候选；文档提交后的精确头以 `git log` 为准 |
+| `origin/gh-pages` | `5c39504` | 当前公开 Pages 基线；独立历史，不合并、不覆盖 |
+| `origin/market-data` | `d7a5408` | 行情机器输出，保持独立 |
+| `origin/news-data` | `060b58c` | 新闻/日历机器输出，保持独立 |
+| `origin/v2-development` | `89aeb52` | 未验收旧 AI 原型，不直接合并 |
 
-恢复操作应由负责人明确授权后在**新目录**进行；不要覆盖原始克隆或桌面目录。常用只读校验命令：
+仅本地的保护标签 `backup/phase1-2026-12-29/<分支名>` 指向原始五个头，不自动推送。旧页面 “V1.3” 是历史脚本标识，“V2.0” 是桌面原型；正式开发阶段使用 Phase N，未来经批准的生产网页标签使用 `release/web-YYYY.MM.DD.N`。
+
+## 3. 当前生产入口（Phase 2 未改变）
+
+| 公开入口 | 性质 |
+|---|---|
+| `https://cj-chen-o.github.io/ai-market-assistant/` | 默认「市场晨读」静态双语快照，页面标示生成于 2026-12-24 23:28；不是实时页 |
+| `.../preview/` | 动态市场助手：A/美股、加密、外汇、图表、快讯、自选、时段、换汇 |
+| `.../preview/news.html` | 较完整新闻、模板简报、人物言论、历史回看、阅读与学习中心 |
+| `.../preview/calendar.html` | 宏观日历、实际值、倒计时和日历导出 |
+| 公开 Raw 的 `market-data`、`news-data` | 页面运行时读取的数据；不把数据历史合入源码主线 |
+
+生产仍由 `gh-pages` 提供。没有修改线上页面、Pages 设置或现有采集工作流。
+
+## 4. 当前源码架构
 
 ```text
-git --git-dir=<备份路径>/repository/ai-market-assistant-mirror.git fsck --full
-git --git-dir=<备份路径>/repository/ai-market-assistant-mirror.git for-each-ref
-git -C <原始仓库> bundle verify <备份路径>/repository/ai-market-assistant-full.bundle
+公开行情接口 -> market-feed/*.mjs -> GitHub Actions -> market-data --+
+公开 RSS/官方日历 -> news/、economics/ -> GitHub Actions -> news-data --+--> 浏览器
+                                                                                   |
+gh-pages:5c39504 --原样迁入--> main候选的 web/ -> dist/web-site -> 本地预览/未来受控发布
+桌面V2 / 根旧脚本 -> DeepSeek 可选历史原型（不在自动发布链）
 ```
 
-恢复镜像可在新目录执行 `git clone <mirror> <新目录>`，需要某个历史工作树时再检出对应分支；恢复 bundle 可从 bundle 克隆到新目录。恢复后先核对五个分支头和五个标签指向的提交，再决定是否用于开发。不要从备份直接强行推送公开远程。
+### 4.1 后台采集（原样保留）
 
-## 8. 统一主分支源码与网页发布方案（仅提案，未执行）
+- `market-feed/`：Node ESM，公开 Yahoo 非官方 chart 接口为主，腾讯用于 A 股部分 K 线回退，OKX 用于部分加密/商品 K 线；输出 4 组报价、8 个 RSS 缓存、54 个 K 线文件及美元指数/美债/布油宏观序列。
+- `news/`：Python 标准库，本地 SQLite 或公开 JSON，23 个 RSS/Google News 来源，发布者域名核对、限流退避、摘录清洗、30 天公开索引、Farside ETF 流量。
+- `economics/`：BLS/BEA/Fed 官方日历和已发布实际值，遵守期次、单位和来源。
+- `.github/workflows/market-feed.yml` 与 `news-feed.yml` 未修改；计划频率不等于实际成功 SLA。
 
-目标是让 `main` 成为唯一受评审源码，线上页面从它可重复构建和回退，同时保持数据分支继续由机器生成。迁移需另获批准，不在第一阶段执行。
+### 4.2 统一后的网页源码
 
-### 8.1 目标布局
+`refactor/unify-source:web/` 是 `gh-pages:5c39504` 的字节级副本：
 
-1. 冻结 `gh-pages:5c39504` 作为只读基线，不尝试合并两个无关历史。
-2. 在 `main` 增加 `web/`，原样导入 `gh-pages` 的根 `index.html`、`.nojekyll` 和整个 `preview/` 目录结构；保留许可证和所有词典/备用 JSON。导入提交记录来源提交哈希，便于逐文件核验。
-3. 线上较完整的 `preview/news.html` 作为网页新闻源；`news/news.html` 继续服务本地 SQLite 读者或以后改为共享同一模板，停止“手工复制一份文件”作为发布方式。
-4. `market-data`、`news-data` 仍由现有工作流独立发布。不要合并它们的历史到 main，也不要把公开数据副本写入 `web/`，避免仓库膨胀和真假数据混用。
+- 52 个文件、15,502,495 字节；相对路径含 `.nojekyll`、根 `index.html` 及整个 `preview/`。
+- 包含 13 个 preview JavaScript、样式、HTML、`lex/` 全字母与专名金融词典、公开备用 JSON/缓存、许可证，无遗漏或额外文件。
+- `deployment/web-5c39504.sha256` 是逐文件 SHA-256 基线；规范化目录树摘要为 `8392109ba35fcc587554897f4612f999d3b19eb0e609c7630b8ab80b74b62520`。
+- Git 索引中 52 个文件的 blob/模式与基线逐项一致。原 gh-pages 路径映射为 `web/<原路径>`。
 
-### 8.2 发布流程
+模块职责与原基线一致：`sessions.js` 交易时段/休市；`fresh.js` 新闻镜像与本地缓存；`priority.js` 确定性评级去重；`brief.js` 北京时间 07:00/21:00 规则模板简报；`voices.js` 标题中的报道性言论；`review.js` 历史已完成 K 线回看；`indicators.js`/`calendar.html` 日历与实际值；`reading.js`、`language.js`、`study.js`、`library.js` 和 `lex/` 提供阅读、可选设备翻译、单词本、间隔复习、笔记和备份。
 
-1. 开发者在功能分支修改 `main` 的 `web/`、后台或文档，提交本地可回滚记录并更新 `CHANGELOG.md`。
-2. 合并请求先运行现有 Python 单元测试、Node 语法检查、静态文件引用/JSON 校验，并检查没有密钥或本地缓存；后续若获准可增加浏览器冒烟测试。
-3. 测试通过后，发布工作流只从受信任的 `main` 提交或发布标签构建 `dist/`。构建仅组装已跟踪的静态文件，不运行在线脚本抓取用户数据。
-4. 先部署到 GitHub Pages 的预览环境做入口、资源和控制台检查，再由人工批准晋升生产。使用 GitHub Pages 官方制品部署机制并固定第三方 action 的提交 SHA，权限只授予 `pages: write`、`id-token: write` 所需作业。
-5. 生产地址保持 `/`、`/preview/` 不变。默认根首页是保留静态页还是改为跳转到动态入口，需要单独确认，不在迁移时顺带改功能。
+根旧 Python 脚本和桌面 V2 仍是历史原型；V2 的结构化分析、归组和限额代码未联调、未合并。线上仍无自动生成式 AI 新闻流水线。
 
-### 8.3 切换、验收与回退
+## 5. 构建、检查、预览与发布准备
 
-- 切换前保存 `gh-pages:5c39504` 的树清单和逐文件哈希，证明新构建制品覆盖全部公开资源且内容一致。
-- 首次切换只改变来源和发布方式，不改页面功能或数据分支；检查根页、行情、新闻、日历及关键词典资源在桌面和手机可达。
-- 新旧流程并存验证成功后，再把 Pages 来源从分支切换为工作流制品；旧 `gh-pages` 只归档不删除，不覆盖其历史。
-- 回退方案是重新部署上一个已验证的发布标签，必要时由管理员把 Pages 来源切回冻结的 `gh-pages`。
-- 验收包括：从干净克隆能重建同一制品；功能分支检查和发布检查确实运行；密钥扫描通过；任意一次发布可在明确标签上恢复；线上 URL 不中断；原 `gh-pages` 提交完全未变。
+- `scripts/web/verify.mjs`：验证基线、受跟踪/候选 JSON、外部 JS `node --check`、HTML 内联经典脚本编译、本地静态引用、前端敏感模式/禁止缓存文件名。
+- `scripts/web/build.mjs`：确认源与基线一致，只在受保护的 `dist/web-site/` 重建，逐字节核对并输出无时间戳的 `dist/web-build-manifest.json`；不会改 `web/`。
+- `scripts/web/serve.mjs`：仅 `127.0.0.1` 静态预览，默认读 `dist/web-site`，拒绝越界；`/preview/data/news.json` 虚拟映射到本地 Git 公开 `origin/news-data:news.json`，也支持 `--news-file` 公开导出文件。
+- `.github/workflows/web-validate.yml`：只在 PR/手动触发，仅 `contents: read`，运行两套 Python 测试和网页检查/构建，不含部署。尚未推送到 GitHub 运行。
+- `deployment/pages-release.workflow.yml.example`：未激活模板，不在 `.github/workflows/`。正式启用、配置保护环境、切换 Pages 来源都需另行批准。
+- `deployment/README.md`：本地命令、未来发布/回退和管理员步骤。
 
-## 9. 文档维护责任
+本机实际结果（2026-12-29）：
 
-- `HANDOVER.md`：架构、入口、备份恢复、跨分支事实和迁移方案；发布或切换后同步更新。
-- `AGENTS.md`：未来开发者/AI 必须遵守的工程、安全、测试和验收规则。
-- `BACKLOG.md`：需求与批准状态，不是自动开发命令；代码实现后不能擅自把待讨论改成已验收。
-- `ROADMAP.md`：阶段重点和版本目标；禁止新功能扩张的边界仍有效。
-- `CHANGELOG.md`：只记录实际完成并验证的发布，必须含日期、范围、验证和回退点。
-- README 面向使用者，应与真实入口和可用能力一致；历史原型说明要明确标记。
+- 源与构建制品：52/52，15,502,495 字节，目录摘要相同；重复构建清单 SHA-256 一致。
+- 既有 Python 测试 9 项全部通过：`news` 6、`economics` 3。
+- 校验通过：33 个 JSON、20 个外部 JS、6 个内联经典脚本、28 个 HTML/CSS 本地引用；52 个前端文件敏感扫描 0 项。
+- 本地 Chrome 159 无界面实测见第 7 节；未安装 npm/pip 包，未调用真实 DeepSeek。
+
+## 6. 数据与已知运行问题（未被 Phase 2 修复）
+
+- 定时目标是行情每 5 分钟、新闻每 10 分钟；Phase 1 观察到实际成功发布间隔常达数小时，Actions 根因仍需运行日志确认。
+- 2026-12-29 公开快照中 BLS RSS 403、华尔街见闻 429、Farside 三币 ETF 流量失败并保留旧值；BLS 日历停更且未覆盖下一年。
+- 新闻有完全同名重复；公开数据分支历史可能长于 30 天窗口。
+- 行情 JSON 顶层 `time` 是内容最后变化时间，不是每次检查时间；报价 `t` 是源时间；宏观/新闻 `checked` 更接近最近成功检查。页面必须分别标注源时间、延迟、备用、休市和本机检查。
+- 默认根页是旧静态快照；`gh-pages` 与 main 的文档、测试、发布长期漂移，本阶段才在独立分支提供统一源和工具。
+- 根首页本地加载会发现浏览器请求基线未提供的 `/favicon.ico` 返回 404；无脚本异常且不影响正文，这是已有基线小问题，本阶段为保持原样未新增图标。
+- 现有测试只覆盖少量解析/退避/期次逻辑，不是全系统质量证明；设备翻译、音频朗读、全浏览器和手机手势未由本次冒烟覆盖。
+
+## 7. Phase 2 本地浏览器冒烟实况
+
+使用仓库原字节构建的制品、独立临时 Chrome 配置和回环服务器；不接触生产、个人浏览器资料或真实 API 密钥。
+
+- **静态首页**：标题「市场晨读 · AI Market Assistant」，主标题「全球财经双语阅读」，识别 474 个可点词，单词本/收藏控件存在，页面内容和数据说明完整渲染。唯一资源告警为已有 favicon 404。
+- **动态行情**：A 股三行及报价/休市标签加载，点击「查看 K 线」出现图表和周期/缩放控件；切「加密货币」显示 BTC/ETH/SOL 三行，实时源 Coinbase 在测试时为 3/3。未捕获 JS 运行时异常；一次未认证 GitHub Contents 镜像返回 403，页面继续用 Raw/实时报价，属于已存在的回退路径。
+- **新闻中心**：本地公开快照 2784 条，页面标示来源状态 21/23、缓存可能过期和上次检查时间；初始中文 218 条可见 30，人物言论 15 组。点击「读英文」切到 en、184 条、首条英文标题正常显示。
+- **英语学习**：打开首条英文报道，正文/标题分词 34 个按钮，阅读工具可见。点击 Bitcoin 后本地词典返回金融/语境释义，保存显示「已保存到本机」、单词本 1；打开单词本显示 bitcoin 及释义，进入练习后先隐藏答案、点显示释义可见，再点「记住了」写入 1 条复习计划。无运行时或本地资源错误。
+- **财经日历**：周视图 2026-12-28 至 2027-01-03、下一项倒计时、1 个事件；切月视图显示 2026-12 的 15 项，下一页显示 2027-01 的 4 项，控件/网格正常。页面提示「部分日程使用缓存/更新延迟」，这是当前上游/快照状态，不是迁移丢文件。
+- **边界**：这是桌面无界面 Chrome 的本地冒烟，不是正式上线、多浏览器、真实移动设备、音频输出或设备翻译包验收。页面未改设计，因此没有把外部数据当前正确性归功于本阶段。
+
+## 8. 第一阶段备份与恢复
+
+备份在仓库工作树外兄弟目录 `..\ai-market-assistant-backups\phase1-20261229-2253\`，不归 Git 管理，不得复制进仓库。
+
+- `repository\ai-market-assistant-mirror.git`：独立裸镜像，五个分支头和五个保护标签。
+- `repository\ai-market-assistant-full.bundle`：完整历史，17 个引用；SHA-256 `EAABABBA33048830998C32C2A4C02E98FE98FA0361AF1C9A0C3A855986BEC307`。
+- `desktop-v2\AI-Market-Assistant-V2\`：原始桌面 12 文件、69,837 字节逐文件副本，含缓存。
+- `manifests\`：Git 27 项和桌面 12 项校验全匹配；验证记录可解析。
+- `restore-verification\`：从镜像、bundle 各恢复的副本，两者严格 fsck 通过，五个历史的对象与文档 blob 一致。
+
+恢复只在新目录演练；不要覆盖原始克隆、桌面或从备份强推远程。
+
+## 9. 统一与发布后续步骤（本阶段只准备）
+
+Phase 2 已在独立分支完成源码统一和本地工具，下列动作均未执行：
+
+1. 负责人验收报告并决定是否合并 `refactor/unify-source`；推送和合并另行授权。
+2. 管理员配置受保护的 `github-pages` 环境、审批、限制可部署标签；当前未改设置。
+3. 经单独切页批准，建立 `release/web-YYYY.MM.DD.N` 标签，把未启用模板审核后放入 `.github/workflows/`，才由管理员把 Pages 来源改为 GitHub Actions。
+4. 模板只手动触发，需发布标签和 `DEPLOY` 确认；构建重新验证后部署 `dist/web-site`，默认 `/` 静态快照及既有 URL/设计保持不变。
+5. 回退优先重发上一个已验证标签，紧急时管理员切回冻结 `gh-pages`；不删除旧分支。
+
+## 10. 后续优先级
+
+- P0：验收本候选；保护 main/gh-pages/数据分支和备份；若继续生产切换先做受保护环境和回滚演练。
+- P1：诊断自动调度实际间隔，修 BLS/华尔街/ETF/跨年日历，数据时间和错误可观测；统一发布正式切换后停止手工维护 gh-pages。
+- P1/P2：在确定性规则上改善新闻重复/事件聚合和测试，固定样例人工验收。
+- P2/P3：稳定性后再审批受预算约束的 AI 摘要/影响、个性化、账户和客户端；V2 不直接合并。
+
+## 11. 文档维护
+
+HANDOVER 记录事实和方案；AGENTS 是工程规则；BACKLOG 记录需求及真实状态，不自动授权开发；ROADMAP 管阶段；CHANGELOG 只写已验证交付并明确是否上线；README 面向使用者。文档不得夸大测试、完成或生产状态。

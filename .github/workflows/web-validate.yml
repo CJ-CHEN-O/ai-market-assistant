@@ -1,0 +1,43 @@
+name: Validate web source
+
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'deployment/web-5c39504.sha256'
+      - 'scripts/web/**'
+      - '.github/workflows/web-validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Run existing news tests
+        run: python3 -m unittest discover -s news
+
+      - name: Run existing economics tests
+        run: python3 -m unittest discover -s economics
+
+      - name: Verify migrated source, scripts, JSON, references, and security
+        run: node scripts/web/verify.mjs
+
+      - name: Build static Pages artifact locally
+        run: node scripts/web/build.mjs
+
+      - name: Verify built artifact byte-for-byte
+        run: node scripts/web/verify.mjs --artifact dist/web-site

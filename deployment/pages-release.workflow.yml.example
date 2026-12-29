@@ -1,0 +1,89 @@
+# INACTIVE TEMPLATE — this file is intentionally outside .github/workflows.
+# Do not copy or enable it until production cutover is separately approved.
+# The current production site remains served from the gh-pages branch.
+name: Release verified Pages artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag on main to deploy
+        required: true
+        type: string
+      confirmation:
+        description: Type DEPLOY to confirm production release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ inputs.confirmation == 'DEPLOY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the requested release tag without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require an existing release tag
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^release/web-[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]]
+          git cat-file -e "refs/tags/${RELEASE_TAG}^{commit}"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Run existing news tests
+        run: python3 -m unittest discover -s news
+
+      - name: Run existing economics tests
+        run: python3 -m unittest discover -s economics
+
+      - name: Verify baseline, syntax, resources, and security
+        run: node scripts/web/verify.mjs
+
+      - name: Build deterministic Pages artifact
+        run: node scripts/web/build.mjs
+
+      - name: Verify built artifact byte-for-byte
+        run: node scripts/web/verify.mjs --artifact dist/web-site
+
+      - name: Configure Pages metadata only
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/web-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy artifact through the protected github-pages environment
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

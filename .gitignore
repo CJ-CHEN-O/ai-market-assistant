@@ -225,3 +225,6 @@ __marimo__/
 /news/data/
 /news/__pycache__/
 news_cache.json
+
+# Local reproducible web builds and verification output
+/dist/
