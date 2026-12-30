@@ -25,6 +25,7 @@
 - `web/`：从 gh-pages:5c39504 原样迁入的 52 文件。`deployment/web-5c39504.sha256` 是不可改的历史证据；`deployment/web-current.sha256` 是当前开发基线，Phase 2 收尾时两者内容仍相同。
 - `scripts/web/`：Node 标准库校验、构建、当前基线更新、回环预览。`deployment/`：历史/当前清单、手册、未启用模板。
 - `market-feed/`、`news/`、`economics/` 和既有采集工作流：现有功能，非任务范围须原样保留。
+- `scheduler/`：Phase 3 本地 Cloudflare Worker 开发候选。只有 Cron 事件可调用 GitHub dispatch；不得新增公开触发路由，不得硬编码令牌，未获批准不得部署、添加远程 Cron、设置远程 Secret 或改写现有采集工作流。
 - `news/data/`、`dist/` 为忽略产物，不提交。`deployment/pages-release.workflow.yml.example` 故意不激活，不能擅自移入 `.github/workflows/`。
 
 当前本地标准命令（不是部署）：
@@ -38,6 +39,7 @@ node scripts/web/update-baseline.mjs
 node scripts/web/serve.mjs --port 4173
 python3 -m unittest discover -s news
 python3 -m unittest discover -s economics
+node --test scheduler/test/worker.test.mjs
 ```
 
 预览服务器只绑定 `127.0.0.1`。它读取 `origin/news-data:news.json` 作为公开本机快照，不写回仓库；也可传公开导出 `--news-file`，不要传个人数据库。
@@ -92,7 +94,7 @@ python3 -m unittest discover -s economics
 
 ## 10. 发布纪律
 
-Phase 2 已通过验收，验收代码 `85e7f02` 已在草稿 PR CI 和远端 main 只读复验中通过，并由普通非强制快进同步到 GitHub；远端验证分支、运行记录见 HANDOVER/CHANGELOG。未启用新生产部署，Pages 仍为 legacy gh-pages，Phase 3 未获批准。任何新推送、上线、切页、启用模板、改 Pages 来源或恢复默认首页行为仍等待负责人单独确认；文档必须区分源码已同步、生产未部署。
+Phase 2 已通过验收并同步到 GitHub。Phase 3 仅批准调度诊断和 Cloudflare 外部调度器开发；`scheduler/` 是本地未部署候选，测试用模拟 API，无真实远程 Secret/Cron。任何新推送、Cloudflare 部署或 Secret/Cron 设置、生产上线、切页、启用模板、改 Pages 来源或恢复默认首页行为仍等待负责人单独确认；文档必须区分本地候选、远端源码和生产状态。
 
 ## 11. AI 开发成本控制规范
 

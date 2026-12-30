@@ -2,6 +2,15 @@
 
 本文件记录实际完成并验证的仓库变更；生产发布必须明确标注发布标签、范围、验证和回退点。未合并、未推送或未部署的候选不得写成“已上线”。
 
+## 2026-12-30 — Phase 3 Cloudflare 外部调度器开发候选（未部署、未启用）
+
+- 根据调度诊断，负责人仅批准 Cloudflare Worker 外部调度器开发；在本地独立分支 `feat/cloudflare-scheduler` 新增 `scheduler/`，不纳入本轮远端同步。
+- 交付单文件 `scheduler/src/worker.mjs`、`wrangler.toml` 低频测试 Cron、Secret 占位说明、Cloudflare Dashboard/Wrangler 配置步骤和防重复/日志方案。
+- 支持目标行情 `*/5 * * * *`、新闻 `4,14,24,34,44,54 * * * *`；实际配置文件只放低频测试 `*/30 * * * *`、`14,44 * * * *`，且未部署启用。
+- Worker 只由 `scheduled` 事件调用 GitHub workflow dispatch；公开请求只能 GET/HEAD 健康信息，写方法返回 405，不存在公开采集入口。
+- GitHub 令牌只从 `GITHUB_ACTIONS_TOKEN` Secret 读取；活动/近期运行查询、同 isolate in-flight、失败关闭和不自动重试 POST 共同降低重复及未知结果风险。
+- 仅用 Node 标准库和模拟 GitHub API 完成测试：12 项全部通过；未注册/修改 Cloudflare 服务、未设置远程 Secret、未启用 Cron、未修改现有采集工作流、未推送或部署。
+
 ## 2026-12-30 — GitHub 远端同步、PR CI 与 main 复验
 
 - 通过 Git Credential Manager 新授权完成认证；账号 `CJ-CHEN-O` 对仓库有 admin/push 权限。远程 main 为 `f29ecfa`，分支保护未启用、有效规则集为 0。

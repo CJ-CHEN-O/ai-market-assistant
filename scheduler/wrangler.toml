@@ -1,0 +1,20 @@
+name = "ai-market-scheduler"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+# Phase 3 test profile only. These triggers become active only after an explicit
+# deploy (or dashboard activation), which is NOT part of the development change.
+# Low-frequency test: market 48/day + news 48/day = 96 scheduled invocations/day.
+[triggers]
+crons = ["*/30 * * * *", "14,44 * * * *"]
+
+# Desired production cadence is intentionally not enabled yet:
+#   market: "*/5 * * * *"
+#   news:   "4,14,24,34,44,54 * * * *"
+[vars]
+GITHUB_REPOSITORY = "CJ-CHEN-O/ai-market-assistant"
+GITHUB_REF = "main"
+
+# GITHUB_ACTIONS_TOKEN must be added as an encrypted Worker Secret.
+# Never put its value in this file or in [vars].

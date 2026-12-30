@@ -1,0 +1,3 @@
+# Local `wrangler dev` only. Copy to ignored .dev.vars and replace locally.
+# Never commit .dev.vars. Production/dashboard value belongs in Worker Secrets.
+GITHUB_ACTIONS_TOKEN=replace-with-local-test-secret

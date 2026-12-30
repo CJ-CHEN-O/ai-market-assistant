@@ -1,6 +1,6 @@
 # AI Market Assistant 项目交接文档
 
-> 基线：2026-12-30 Phase 2 收尾已通过 GitHub 草稿 PR CI，main 已非强制快进同步并在远端 main 再次通过只读 CI；等待负责人决定是否进入 Phase 3。本文区分公开生产、已同步验收源码、验证记录文档和仍未解决的问题。
+> 基线：2026-12-30 Phase 2 已同步并验证；Phase 3 仅批准调度诊断与 Cloudflare 外部调度器开发候选。调度器源码在本地独立分支，未部署或启用。本文区分公开生产、main 验收源码、本地开发候选和仍未解决的问题。
 
 ## 1. 项目定位与原则
 
@@ -19,13 +19,13 @@ AI Market Assistant 是个人使用的金融资讯、行情、宏观日历和英
 
 | 引用 | 提交 | 用途与规则 |
 |---|---|---|
-| `origin/main` | 验收源码 `85e7f02`，其后为本状态记录文档提交 | 已从 `f29ecfa` 非强制快进；PR CI 与同步后只读 CI 均成功 |
-| 本地 `main` | 与 `origin/main` 同步，验收代码仍为 `85e7f02` | Phase 1 文档、Phase 2 迁移、收尾和远端验证记录；工作树应保持干净 |
+| `origin/main` / 本地 `main` | `327f763` | 验收源码 `85e7f02` 及其上的远端验证记录；工作树应保持干净 |
+| 本地 `feat/cloudflare-scheduler` | 从 `327f763` 创建 | Phase 3 调度器开发分支；本地测试候选，不推送、不部署 |
 | `origin/verify/phase2-85e7f02-ci` | `85e7f02` | 独立远端验证分支，仅用于草稿 PR CI；不是发布分支 |
 | 本地 `refactor/unify-source` | `f9e24f6` | 保留的第二阶段开发分支，指向同一收尾代码提交；不删除 |
 | `origin/gh-pages` | `5c39504` | 当前公开 Pages 基线；独立历史，不合并、不覆盖 |
-| `origin/market-data` | `d7a5408` | 行情机器输出，保持独立 |
-| `origin/news-data` | `060b58c` | 新闻/日历机器输出，保持独立 |
+| `origin/market-data` | 既有自动任务继续独立推进（诊断快照 `c0407eb`） | 行情机器输出，不手改、不合入 main |
+| `origin/news-data` | 既有自动任务继续独立推进（诊断快照 `459a4a7`） | 新闻/日历机器输出，不手改、不合入 main |
 | `origin/v2-development` | `89aeb52` | 未验收旧 AI 原型，不直接合并 |
 
 仅本地的保护标签 `backup/phase1-2026-12-29/<分支名>` 指向原始五个头；`backup/phase2-accepted-2026-12-29` 指向已验收的 `4e4f2ae`，`backup/phase2-closed-2026-12-30` 指向本地最终收尾 `85e7f02`。远端 `backup/*` 标签数量为 0，本次没有推送任何标签。旧页面 “V1.3” 是历史脚本标识，“V2.0” 是桌面原型；正式开发阶段使用 Phase N，未来经批准的生产网页标签使用 `release/web-YYYY.MM.DD.N`。
@@ -145,13 +145,22 @@ gh-pages:5c39504 --原样迁入--> main候选的 web/ -> dist/web-site -> 本地
 - 最新 Pages 运行仍是动态 `pages build and deployment` #35（run 51904250484，gh-pages `5c39504`，2026-12-26），没有新部署。
 - 现有 schedule/手动触发的采集能力保留且独立于源码 push，未来可能照常更新数据分支；这属于既有自动化，不是本阶段新部署，也不能由本仓库提交承诺精确触发时刻。
 
-## 11. 后续优先级
+## 11. Phase 3 外部调度器当前状态
 
-- P0：Phase 2 远端同步、CI 与文档记录完成；等待负责人批准是否进入 Phase 3，不自行启动。
-- P1：后续若批准，优先诊断自动调度实际间隔，修 BLS/华尔街/ETF/跨年日历，使数据时间和错误可观测。
+- 诊断结论：GitHub 免费 `schedule` 最近约 5 天只产生行情 20 次/应约 1449 次（1.38%）、新闻 20 次/应约 724 次（2.76%）；已记录的运行全部成功，主因是 GitHub 未为绝大多数定时槽位创建运行，非工作流失败或超时。
+- 负责人批准开发 Cloudflare 外部调度器，不购买服务器、不依赖个人 PC 常开。`scheduler/` 已在本地 `feat/cloudflare-scheduler` 交付完整单文件 Worker、`wrangler.toml`、Secret 占位说明、Dashboard/Wrangler 配置步骤和模拟测试。
+- 目标 Cron 为行情 `*/5 * * * *`、新闻 `4,14,24,34,44,54 * * * *`；配置文件当前只含低频测试 `*/30 * * * *`、`14,44 * * * *`，且未部署/启用。
+- Worker 只有 `scheduled` 事件能调用 GitHub workflow dispatch；公开 GET/HEAD 只返回健康状态，其他方法 405。令牌只来自 `GITHUB_ACTIONS_TOKEN` Worker Secret，建议仅本仓库 fine-grained PAT 的 Actions:write；不存代码、vars 或日志。
+- 幂等层：严格 Cron 映射、同 isolate in-flight、查询活动/近期运行后跳过、GET 失败关闭、POST 不自动重试；跨节点不承诺数学 exactly-once，GitHub concurrency 为额外保护。详见 `scheduler/README.md`。
+- 本地 Node 标准库模拟测试 12 项通过。未推送、未注册/调用 Cloudflare API、未修改 Worker 远程 Hello World、未设置远程 Secret、未启用 Cron、未修改现有采集工作流或线上数据。
+
+## 12. 后续优先级
+
+- P0：等待负责人验收 `scheduler/`；合并/推送、Cloudflare 部署、设置远程 Secret、启用低频 Cron 和停用 GitHub 内置 schedule 均需后续明确批准。
+- P1：低频试点验收后再批准是否推广 5/10 分钟；修 BLS/华尔街/ETF/跨年日历和数据质量告警属于独立未批准工作。
 - P1/P2：在确定性规则上改善新闻重复/事件聚合和测试，固定样例人工验收。
 - P2/P3：稳定性后再审批受预算约束的 AI 摘要/影响、个性化、账户和客户端；V2 不直接合并。
 
-## 12. 文档维护
+## 13. 文档维护
 
 HANDOVER 记录事实和方案；AGENTS 是工程规则；BACKLOG 记录需求及真实状态，不自动授权开发；ROADMAP 管阶段；CHANGELOG 只写已验证交付并明确是否上线；README 面向使用者。文档不得夸大测试、完成或生产状态。

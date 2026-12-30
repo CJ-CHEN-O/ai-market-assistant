@@ -4,6 +4,8 @@
 
 > 截至 2026-12-30 远端验证：Phase 2 已验收并通过草稿 PR #2 的只读 CI；`main` 已从 `f29ecfa` 非强制快进到 `85e7f02`，随后只读 CI 在远端 main 再次通过。公开发布仍是 `gh-pages:5c39504` 的 legacy Pages，未启用新发布模板、未部署或改变页面功能。
 
+> Phase 3 当前仅批准了调度诊断和 Cloudflare 外部调度器开发。`scheduler/` 已在独立本地分支实现并通过模拟测试，等待验收；尚未部署 Worker、设置远程 Secret 或启用任何 Cron。
+
 ## 当前公开入口
 
 | 入口 | 当前内容与边界 |
@@ -36,6 +38,7 @@ scripts/web/            本地校验、确定性构建、静态预览服务器
 market-feed/            Node.js 行情采集
 news/                   Python 标准库新闻采集与本地读者
 economics/              官方日历和发布值
+scheduler/              Cloudflare Worker 外部调度器源码、低频测试配置与模拟测试（未部署）
 HANDOVER.md             架构、数据、备份、迁移和回滚事实
 AGENTS.md               后续开发者/AI 的统一规则
 ```
