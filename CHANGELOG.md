@@ -10,6 +10,7 @@
 - Worker 只由 `scheduled` 事件调用 GitHub workflow dispatch；公开请求只能 GET/HEAD 健康信息，写方法返回 405，不存在公开采集入口。
 - GitHub 令牌只从 `GITHUB_ACTIONS_TOKEN` Secret 读取；活动/近期运行查询、同 isolate in-flight、失败关闭和不自动重试 POST 共同降低重复及未知结果风险。
 - 仅用 Node 标准库和模拟 GitHub API 完成测试：12 项全部通过；未注册/修改 Cloudflare 服务、未设置远程 Secret、未启用 Cron、未修改现有采集工作流、未推送或部署。
+- 将调度器模拟测试加入只读 `web-validate.yml`，`scheduler/**` 变更进入 CI 验证；不注入 Secret，不触发采集或部署。
 
 ## 2026-12-30 — GitHub 远端同步、PR CI 与 main 复验
 

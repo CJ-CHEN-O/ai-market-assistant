@@ -105,3 +105,5 @@ node --test scheduler/test/worker.test.mjs
 ```
 
 测试覆盖公开只读表面、Cron 映射、测试配置只含低频表达式、缺失 Secret 失败关闭、精确 GitHub URL/请求、日志不含令牌、活动/近期运行跳过、上一正常槽位放行、GET 失败不 POST、POST 不重试和同 isolate 并发拦截。测试不证明 Cloudflare 生产调度时延，也不替代部署后的真实运行验收。
+
+`.github/workflows/web-validate.yml` 在拉取请求或手动验证时，对 `scheduler/**` 变更运行同一项模拟测试；该 CI 只需 Node.js，不注入 GitHub Secret，也不会调用 Cloudflare 或触发采集。
