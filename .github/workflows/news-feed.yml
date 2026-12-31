@@ -1,7 +1,5 @@
 name: Public news index
 on:
-  schedule:
-    - cron: '4,14,24,34,44,54 * * * *'
   workflow_call:
   workflow_dispatch:
   push:

@@ -1,7 +1,5 @@
 name: Refresh market data
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -36,7 +34,8 @@ jobs:
         run: |
           set -o pipefail
           checked=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/news.json?ref=news-data" | jq -r '.checked // 0') || exit 0
-          if [[ "$checked" =~ ^[0-9]+$ ]] && (( $(date +%s) - checked > 900 )); then
+          # Cloudflare schedules news every 30 min; recover if one independent slot was missed.
+          if [[ "$checked" =~ ^[0-9]+$ ]] && (( $(date +%s) - checked > 2700 )); then
             echo "due=true" >> "$GITHUB_OUTPUT"
           fi
   catch-up:
